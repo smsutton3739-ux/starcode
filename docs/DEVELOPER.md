@@ -271,6 +271,33 @@ distribution, not universal constants.
 
 ---
 
+## Editing the astromythology data
+
+`app/knowledge/astromyth.py` holds what six traditions called eight sky objects, as
+code. Rules the tests enforce (`tests/test_astromyth_data.py`):
+
+- Every citation key is in `BIBLIOGRAPHY` or `CORPUS_SOURCE_KEYS`. The bibliography is a
+  closed list: if a statement has no source in it, leave the cell `_none(...)` with a
+  note. An empty cell is a correct result.
+- Quotations only from entries with `public_domain=True`. Copyrighted works are cited
+  and paraphrased.
+- `reviewed` stays `False`. Only a person who has checked a summary against its source
+  sets it to `True`; code never does.
+- No em dashes and no URLs outside `BIBLIOGRAPHY` in any string; summaries of 120 words
+  or fewer.
+
+A star the data needs that is not in the catalogue subset goes in `EXTRA_DESIGNATIONS`
+in `scripts/build_star_subset.py`; re-run that script, never edit `bsc5_subset.py` by
+hand. After any change to the data or the astronomy engine:
+
+```bash
+python scripts/export_astromyth.py   # ~25 s; commit frontend/data/astromyth.json
+```
+
+CI fails if the committed JSON is stale.
+
+---
+
 ## Adding an API endpoint
 
 Routers stay thin: validate, authorise, delegate.
@@ -411,7 +438,7 @@ backend/app/
     report.py        claims → report structure
   astronomy/         timescales, ephemeris, events, catalogs, service
   calendars/         core (RD arithmetic), service (with caveats)
-  knowledge/         corpus, embeddings, rag, seed
+  knowledge/         corpus, embeddings, rag, seed, astromyth
   api/v1/routers/    HTTP
   services/          ingest, url_fetch, export, analysis_service, tagging
   db/                models, portable types, session
@@ -420,5 +447,7 @@ backend/app/
 backend/scripts/
   create_admin.py    the only route to the first administrator
   import_dataset.py  JSON corpus import, with the provenance gate
+  build_star_subset.py  regenerates app/astronomy/bsc5_subset.py from BSC5
+  export_astromyth.py   writes frontend/data/astromyth.json (CI: --check)
   entrypoint.sh      container start: migrate, then serve
 ```

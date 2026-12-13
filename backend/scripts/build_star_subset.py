@@ -61,6 +61,17 @@ EXTRA_DESIGNATIONS: list[str | int] = [
     "28 Tau",
     "16 Tau",
     "21 Tau",
+    # Nakṣatra junction stars and Chinese lodge determinative stars fainter than V 4.0
+    # (app/knowledge/astromyth.py, ECLIPTIC_BELTS). The identifications are that
+    # module's to cite; this list only makes sure the catalogue carries the stars.
+    "35 Ari",
+    361,  # ζ Psc A; BSC5 also lists the fainter B component under the same designation
+    "θ Cnc",
+    "υ1 Hya",
+    "ζ And",
+    "κ Vir",
+    "δ Hya",
+    "α Crt",
     # θ1 Ori C, the brightest Trapezium star, used as the marker for M42. Four BSC5
     # entries share the θ1 Ori designation, hence the HR number.
     1895,

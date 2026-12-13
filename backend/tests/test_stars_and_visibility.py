@@ -7,6 +7,9 @@ Thuban as the pole star, and Censorinus' report of Sirius rising on 1 Thoth in 1
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+
 import erfa
 import numpy as np
 import pytest
@@ -21,6 +24,8 @@ from app.astronomy.visibility import (
     pole_star,
 )
 from app.calendars.core import julian_to_rd
+
+BACKEND = Path(__file__).resolve().parents[1]
 
 ARCSEC = 1.0 / 3600.0
 
@@ -39,10 +44,17 @@ class TestStarCatalogue:
         # The ten brightest stars of the whole sky, by HR number (BSC5).
         for hr in (2491, 2326, 5459, 5340, 7001, 1708, 1713, 2943, 472, 2061):
             assert hr in BRIGHT_STARS
-        assert all(
-            s.vmag <= 4.0 or s.hr in {1140, 1145, 1151, 1156, 1180, 1895}
-            for s in BRIGHT_STARS.values()
+        # Anything fainter than the V 4.0 cut is there only because the build script's
+        # EXTRA_DESIGNATIONS asks for it (read from the script, so the two cannot drift).
+        spec = importlib.util.spec_from_file_location(
+            "build_star_subset", BACKEND / "scripts" / "build_star_subset.py"
         )
+        assert spec and spec.loader
+        script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(script)
+        extras = set(script.EXTRA_DESIGNATIONS)
+        for s in BRIGHT_STARS.values():
+            assert s.vmag <= 4.0 or s.hr in extras or s.bayer in extras, s
 
     def test_lookup_by_name_and_hr(self):
         assert find_star("Sirius").hr == 2491

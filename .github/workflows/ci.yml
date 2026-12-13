@@ -67,6 +67,15 @@ jobs:
         working-directory: backend
         run: ruff format --check app tests scripts
 
+      - name: Astromythology export is current
+        working-directory: backend
+        # frontend/data/astromyth.json is generated from app/knowledge/astromyth.py and
+        # the astronomy engine, and committed. This rebuilds it in memory and compares
+        # byte for byte (about 25 seconds), so an edit that was not re-exported fails
+        # here rather than in the deployed explainer. The star subset's own --check is
+        # not run here: it downloads the catalogue, and CI should not depend on CDS.
+        run: python scripts/export_astromyth.py --check
+
       - name: Type check
         working-directory: backend
         # Not blocking: the codebase is typed throughout, but third-party stubs lag and

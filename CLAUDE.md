@@ -81,7 +81,7 @@ Redis and no API key are needed for almost any work.**
 
 ```bash
 # backend/
-pytest -q                          # 435 tests, ~50s, no services needed
+pytest -q                          # 531 tests, ~40s, no services needed
 pytest tests/test_astronomy.py -q  # one file
 pytest -k "eclipse" -q             # by name
 ruff check app tests scripts --fix
@@ -152,7 +152,8 @@ backend/
                         dating_search.py orchestrates service.py the other way round:
                         a described sky in, ranked candidate dates out
     calendars/          core (Rata Die arithmetic), service (specs + caveats) — PURE
-    knowledge/          corpus, embeddings, rag, seed
+    knowledge/          corpus, embeddings, rag, seed; astromyth (curated sky-myth
+                        data, closed bibliography, every entry reviewed=False)
     api/v1/routers/     health, auth, analyses, exports, uploads, search, library,
                         reference (astronomy/calendars/corpus), admin
     services/           ingest, url_fetch, export, analysis_service, tagging
@@ -160,8 +161,10 @@ backend/
     core/               config, logging, security, rate_limit, middleware
     workers/            runner (background jobs), seed_cli
   alembic/versions/     6 migrations
-  scripts/              create_admin.py, import_dataset.py, entrypoint.sh
-  tests/                15 files, 435 tests collected
+  scripts/              create_admin.py, import_dataset.py, entrypoint.sh,
+                        build_star_subset.py, export_astromyth.py (writes
+                        frontend/data/astromyth.json; CI runs its --check)
+  tests/                17 files, 531 tests collected
 frontend/
   app/                  App Router pages (/, /analysis/[id], /dashboard, /explore,
                         /tools, /login, /admin, /shared/[id], /about, /auth/callback)
@@ -418,6 +421,7 @@ new runtime dependency must be declared in `pyproject.toml`, not merely present 
 | `tests/test_calendars.py` | Conversions against published dates; round trips |
 | `tests/test_astronomy.py` | Meeus examples, NASA values, historical anchor eclipses |
 | `tests/test_stars_and_visibility.py` | Precession vs ERFA, pole stars, Meeus sidereal time, Censorinus' Sirius rising |
+| `tests/test_astromyth_data.py` | The closed bibliography, PD-only quotes, no em dashes, nothing marked reviewed, the export is current |
 | `tests/test_dating_search.py` | The inverse search, incl. rediscovering the 7 BCE triple conjunction |
 | `tests/test_dating_quota.py` | Who may run a dating search, how often, over how many years |
 | `tests/test_agents.py` | Lexicon, offline engine, retrieval, orchestrator |

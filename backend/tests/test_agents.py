@@ -57,6 +57,50 @@ class TestLexicon:
         matches = lexicon.find_entities("and the moon became as blood")
         assert any(m.entry.canonical == "Lunar eclipse" for m in matches)
 
+    @pytest.mark.parametrize(
+        ("text", "canonical"),
+        [
+            ("MUL.MUL", "Pleiades"),
+            ("Kṛttikā", "Pleiades"),
+            ("Krittika", "Pleiades"),
+            ("Kimah", "Pleiades"),
+            ("昴宿", "Pleiades"),
+            ("the Mao lodge", "Pleiades"),
+            ("Sopdet", "Sirius"),
+            ("Sothis", "Sirius"),
+            ("Seirios", "Sirius"),
+            ("KAK.SI.SÁ", "Sirius"),
+            ("Tianlang", "Sirius"),
+            ("Meskhetyu", "Ursa Major"),
+            ("Saptarishi", "Ursa Major"),
+            ("the Seven Rishis", "Ursa Major"),
+            ("Seven Macaw", "Ursa Major"),
+            ("Wuqub Kaqix", "Ursa Major"),
+            ("Beidou", "Ursa Major"),
+            ("Rohini", "Aldebaran"),
+            ("Dilbat", "Venus"),
+            ("Taibai", "Venus"),
+            ("Galaxias", "Milky Way"),
+            ("Tianhe", "Milky Way"),
+            ("the Sky River", "Milky Way"),
+            ("參宿", "Orion"),
+            ("畢宿", "Hyades"),
+            ("心宿", "Antares"),
+        ],
+    )
+    def test_native_star_names_are_aliases(self, text, canonical):
+        found = {m.entry.canonical for m in lexicon.find_entities(text)}
+        assert canonical in found
+
+    @pytest.mark.parametrize(
+        "text",
+        # Short romanised lodge names are ordinary words and surnames; the bare
+        # characters are common words. Neither may be read as a star.
+        ["Mao Zedong", "Shen Kuo", "Bi Sheng", "Xin Zhui", "他參加了", "畢業", "心裡"],
+    )
+    def test_short_chinese_lodge_names_do_not_collide(self, text):
+        assert lexicon.find_entities(text) == []
+
     def test_sacred_numbers_spelled_and_numeric(self):
         numbers = lexicon.find_sacred_numbers(
             "his number is Six hundred threescore and six, and 144000 were sealed"
