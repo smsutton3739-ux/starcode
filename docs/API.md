@@ -331,6 +331,51 @@ and the ΔT uncertainty for that epoch.
 }
 ```
 
+### `GET /astronomy/stars/{key}/position`
+
+`key` is a star's proper name (`sirius`, `kaus-australis`) or its HR number (`hr2491`).
+`year`, `month`, `day`, `hour_ut`, and `calendar` (`gregorian`, the default, or `julian`,
+for dates as ancient sources publish them).
+
+Returns the catalogue entry (Bright Star Catalogue, 5th ed.), the J2000 position moved by
+proper motion, the mean RA/Dec of date (Vondrák et al. 2011 precession), the ecliptic
+longitude and latitude of date, and the obliquity. A name not in the catalogue subset is
+a 404. Nutation and aberration are not applied, and the response says so.
+
+### `GET /astronomy/heliacal`
+
+`target` (a star key as above, or `Mercury`…`Saturn`), `year`, `lat` (−66…66, north
+positive), `lon` (east positive).
+
+```json
+{
+  "target": { "key": "sirius", "label": "Sirius" },
+  "criterion": "Arcus visionis (Schoch): the Sun's depression below the horizon at the moment the object rises…",
+  "arcus_visionis": { "nominal_deg": 10, "low_deg": 9, "high_deg": 11, "source_keys": ["gautschy-2011", "dejong-2006"] },
+  "rises_with_sun":   { "julian": { "iso": "0139-07-09" }, "gregorian": { "iso": "0139-07-08" } },
+  "first_visibility": { "earliest": { "julian": { "iso": "0139-07-18" } },
+                        "nominal":  { "julian": { "iso": "0139-07-20" } },
+                        "latest":   { "julian": { "iso": "0139-07-21" } } },
+  "last_visibility":  { "…": "same shape" },
+  "sets_with_sun":    { "…": "same shape" },
+  "blocker": null,
+  "uncertainty_note": "The atmosphere dominates…"
+}
+```
+
+`first_visibility` and `last_visibility` are only computed for objects with a **published**
+arcus visionis (currently Sirius). For anything else they are `null` and `blocker` reads
+`"no sourced arcus visionis for this object"`; the dates the object rises and sets with
+the Sun are still returned, since they are geometry. A circumpolar star returns a
+blocker saying so. The year is read as Julian before 1582 and Gregorian from 1582, and
+every date is given in both calendars.
+
+### `GET /astronomy/pole`
+
+`year`, `within_degrees` (default 10). The brightest catalogue star within that distance
+of the north celestial pole, and separately the star nearest to it, each with its
+distance. Thuban in 2800 BCE, Polaris today.
+
 ### Also available
 
 | Endpoint | Returns |

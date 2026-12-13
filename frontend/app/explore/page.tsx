@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { SkyMap } from "@/components/SkyMap";
 import { CalendarConverter } from "@/components/CalendarConverter";
@@ -43,6 +44,16 @@ export default function ExplorePage() {
       <p className="mt-2 max-w-2xl text-ink-600 dark:text-ink-400">
         The same engines the analysis uses, available directly. Everything here is
         computed from published algorithms, and every result states its own accuracy.
+      </p>
+      <p className="mt-2 max-w-2xl text-ink-600 dark:text-ink-400">
+        To see how six traditions named the same stars, drawn on the real sky, open{" "}
+        <Link
+          href="/sky-myths"
+          className="text-lapis-700 underline underline-offset-2 dark:text-lapis-300"
+        >
+          Sky myths
+        </Link>
+        .
       </p>
 
       <div

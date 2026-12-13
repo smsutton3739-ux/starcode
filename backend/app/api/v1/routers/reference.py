@@ -131,6 +131,42 @@ def correlate(
     return _guard(astro.correlate_date, year, month, day)
 
 
+@astronomy_router.get("/stars/{key}/position", summary="A star's place on a date")
+def star_position(
+    key: str,
+    year: int = Query(..., ge=-3000, le=3000, description="Astronomical year; 0 = 1 BCE"),
+    month: int = Query(1, ge=1, le=12),
+    day: int = Query(1, ge=1, le=31),
+    hour_ut: float = Query(0.0, ge=0, le=24),
+    calendar: str = Query("gregorian", pattern="^(gregorian|julian)$"),
+) -> dict:
+    try:
+        return astro.star_position(key, year, month, day, hour_ut, calendar)
+    except astro.AstronomyError as exc:
+        status = 404 if "No star" in str(exc) else 400
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
+
+
+@astronomy_router.get("/heliacal", summary="First and last visibility of a star or planet")
+def heliacal(
+    target: str = Query(
+        ..., min_length=1, max_length=40, description="'sirius', 'hr2491', 'Venus'"
+    ),
+    year: int = Query(..., ge=-3000, le=3000),
+    lat: float = Query(..., ge=-66, le=66, description="Degrees north"),
+    lon: float = Query(..., ge=-180, le=180, description="Degrees east"),
+) -> dict:
+    return _guard(astro.heliacal_events, target, year, lat, lon)
+
+
+@astronomy_router.get("/pole", summary="The pole star in a given year")
+def pole(
+    year: int = Query(..., ge=-3000, le=3000),
+    within_degrees: float = Query(10.0, gt=0, le=30),
+) -> dict:
+    return _guard(astro.pole_star, year, within_degrees)
+
+
 @astronomy_router.get("/engine", summary="Engine capabilities and accuracy")
 def engine_info() -> dict:
     """What the engine can and cannot do, in the engine's own words."""
@@ -158,6 +194,37 @@ def engine_info() -> dict:
                 "accuracy": "0.3–0.6° geocentric over 3000 BCE – 3000 CE",
             },
             {
+                "target": "Fixed stars",
+                "model": (
+                    "Bright Star Catalogue 5th ed. subset (V ≤ 4.0 plus figure stars), "
+                    "linear proper motion, Vondrák et al. (2011) long-term precession"
+                ),
+                "accuracy": (
+                    "Mean place of date to a few arcseconds of precession error even at "
+                    "3000 BCE; nutation and aberration (under 40″ together) not applied"
+                ),
+            },
+            {
+                "target": "Horizon",
+                "model": (
+                    "Meeus ch. 12 (mean sidereal time), 13 (horizontal coordinates), "
+                    "15 (rising and setting), 16 (Sæmundsson refraction)"
+                ),
+                "accuracy": "Rising times to about a minute for a sea-level horizon",
+            },
+            {
+                "target": "Heliacal events",
+                "model": (
+                    "Arcus visionis (Schoch's definition), scanned day by day from a named place"
+                ),
+                "accuracy": (
+                    "Reported as a range of dates from the sourced arcus visionis range, "
+                    "usually a few days wide. Only objects with a sourced value (currently "
+                    "Sirius) get a first-visibility date; others get the dates they rise "
+                    "and set with the Sun and a stated blocker."
+                ),
+            },
+            {
                 "target": "Eclipses",
                 "model": "Meeus ch. 54",
                 "accuracy": (
@@ -178,6 +245,11 @@ def engine_info() -> dict:
             "the date of closest approach, which is reported with each conjunction.",
             "Zodiac signs and IAU constellations are both reported and will usually differ, "
             "because precession has moved them roughly a full sign apart since antiquity.",
+            "Heliacal dates depend on the atmosphere, which no calculation knows. Each is a "
+            "range of days, and an object with no published arcus visionis gets no "
+            "first-visibility date at all rather than a guessed one.",
+            "Star positions are mean places for a sea-level horizon. Local terrain, "
+            "which can delay a first sighting by days, is not modelled.",
         ],
         "verification": (
             "The engine reproduces Meeus' worked examples, the eclipse of Thales "

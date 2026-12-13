@@ -35,7 +35,12 @@ dependencies = [
     "python-docx>=1.1.2",
     "pillow>=11.0.0",
     "pytesseract>=0.3.13",
-    "selectolax>=0.3.21",
+    # Capped below 1.0: selectolax 1.0.2 no longer strips <footer> through the calls in
+    # services/url_fetch.py, so imported pages kept their copyright chrome and
+    # test_html_extraction_drops_chrome_and_scripts failed on a clean install (found
+    # 13 Dec 2026; main's last green CI predates the release). Lift the cap only
+    # together with a change to extract_readable_text and that test passing.
+    "selectolax>=0.3.21,<1",
     "reportlab>=4.2.5",
     # Billing. Declared rather than imported opportunistically: the clean-install import
     # check in CI walks every module, and app/services/billing.py imports this lazily
@@ -53,6 +58,10 @@ dev = [
     "pytest-cov>=6.0.0",
     "ruff>=0.8.0",
     "mypy>=1.13.0",
+    # Test oracle only: ERFA implements Vondrák et al. (2011) precession, and the star
+    # tests check this engine's own transcription of it against ERFA. The runtime never
+    # imports it, so it stays out of the production image.
+    "pyerfa>=2.0.1",
 ]
 
 [build-system]

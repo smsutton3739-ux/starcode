@@ -46,6 +46,10 @@ RUN addgroup -g 1001 -S nodejs && adduser -S nextjs -u 1001
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+# The Sky Myths pages read data/astromyth.json at request time (lib/astromyth.ts): the
+# root layout's CSP nonce renders every page per request, so the file is needed here,
+# not only in the build stage. Without it those pages 500 while every other page works.
+COPY --from=builder --chown=nextjs:nodejs /app/data ./data
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules ./node_modules
 COPY --chown=nextjs:nodejs package.json next.config.mjs ./
 

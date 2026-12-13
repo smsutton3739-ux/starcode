@@ -295,6 +295,26 @@ Every format preserves the labelling. An exported PDF marks its hypotheses as hy
 - **Eclipse finder** — every solar and lunar eclipse in a range, with type, magnitude and
   uncertainty.
 
+## Sky myths
+
+**Sky myths** (`/sky-myths`, in the header) shows eight sky objects as six traditions
+named them: Babylonian, Greco-Roman, Egyptian, Vedic, Chinese and Maya. Each object's
+page has:
+
+- A chart of the real stars, with the selected tradition's figure drawn on them, and a
+  slider that moves the sky from 3000 BCE to 2000 CE in 250-year steps. The pole star and
+  the object's declination change as you move it.
+- One tab per tradition. Each tab gives the tradition's name for the object, how firmly
+  scholars identify that name with these stars (SECURE, PROBABLE or DISPUTED), what the
+  tradition told about it with its earliest source kept apart from later tellings, and
+  what the engine computes for that tradition's home city in its reference period.
+- The sources for every statement, and a note on each summary that has not yet been
+  checked against its source by a person.
+
+Where our sources record nothing for a tradition, the tab says so instead of being left
+out. The engine gives a first-dawn-appearance date only where a published visibility
+value exists (so far, for Sirius); elsewhere it says the value is missing.
+
 ---
 
 ## Advanced settings

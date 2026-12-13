@@ -94,6 +94,11 @@ CELESTIAL: list[LexEntry] = [
         "lucifer",
         "shukra",
         "quetzalcoatl",
+        "dilbat",
+        "phosphoros",
+        "hesperos",
+        r"\bta[iì]\s?b[aá]i\b",
+        "太白(?:星)?",
         description="Venus, the brightest planet and a major omen body across traditions.",
         body="Venus",
     ),
@@ -137,11 +142,19 @@ CELESTIAL: list[LexEntry] = [
         "sothis",
         "sopdet",
         "dog star",
+        "seirios",
+        r"\bkak\.si\.s[aá]\b",
+        r"\bti[aā]nl[aá]ng\b",
+        "天狼(?:星)?",
         description="Sirius; its heliacal rising set the Egyptian year.",
     ),
     _e("Polaris", EntityType.STAR, "polaris", "pole star", "north star"),
-    _e("Aldebaran", EntityType.STAR, "aldebaran"),
-    _e("Antares", EntityType.STAR, "antares"),
+    _e("Aldebaran", EntityType.STAR, "aldebaran", r"\broh(?:i|ṇ)(?:n|ṇ)[iī]\b"),
+    # 心 alone means "heart" or "mind" in any Chinese text, so the lodge is matched only
+    # as 心宿 or with a lodge word beside its romanisation; 大火 is unambiguous.
+    _e(
+        "Antares", EntityType.STAR, "antares", "(?:心宿)", "(?:大火)", r"\bx[iī]n\s+(?:lodge|xiu)\b"
+    ),
     _e("Regulus", EntityType.STAR, "regulus", "cor leonis"),
     _e("Spica", EntityType.STAR, "spica"),
     _e(
@@ -151,13 +164,64 @@ CELESTIAL: list[LexEntry] = [
         "seven sisters",
         "kimah",
         "subaru",
+        r"\bmul\.mul\b",
+        r"\bk(?:r|ṛ)i?ttik[aā]s?\b",
+        # CJK patterns carry a regex group so _compile does not wrap them in \b: between two
+        # Han characters there is no word boundary, and 昴宿 would never match.
+        # Romanised "Mao" is a surname and an ordinary word, so only the character or the
+        # name beside a lodge word counts ("Mao Zedong" must not find the Pleiades).
+        "昴(?:宿)?",
+        r"\bm[aǎ]o\s+(?:lodge|xiu|stars?)\b",
         description="Open cluster in Taurus, referenced from Job to the Maya.",
     ),
-    _e("Orion", EntityType.CONSTELLATION, "orion", "kesil", "sah"),
-    _e("Ursa Major", EntityType.CONSTELLATION, "ursa major", "great bear", "big dipper", "plough"),
+    # 參 and 畢 are common words on their own ("take part", "finish"), so the lodges are
+    # matched as 參宿 and 畢宿, or by romanisation beside a lodge word.
+    _e(
+        "Orion",
+        EntityType.CONSTELLATION,
+        "orion",
+        "kesil",
+        "sah",
+        "(?:參宿)",
+        r"\bsh[eē]n\s+(?:lodge|xiu)\b",
+    ),
+    _e(
+        "Hyades",
+        EntityType.CONSTELLATION,
+        "hyades",
+        "(?:畢宿)",
+        r"\bb[iì]\s+(?:lodge|xiu)\b",
+        description="The V-shaped cluster in Taurus, beside Aldebaran.",
+    ),
+    _e(
+        "Ursa Major",
+        EntityType.CONSTELLATION,
+        "ursa major",
+        "great bear",
+        "big dipper",
+        "plough",
+        "meskhetyu",
+        "saptarishi",
+        "saptarshi",
+        "seven rishis",
+        r"\bseven\s+(?:r|ṛ)(?:i|ṣ)(?:sh|ṣ)?is\b",
+        "seven macaw",
+        r"\bwuqub'?\s+kaqix\b",
+        r"\bb[eě]i\s?d[oǒ]u\b",
+        "北斗(?:七星)?",
+    ),
     _e("Draco", EntityType.CONSTELLATION, "draco", "the dragon"),
     _e("Cygnus", EntityType.CONSTELLATION, "cygnus"),
-    _e("Milky Way", EntityType.ASTRONOMICAL_OBJECT, "milky way", "galaxy"),
+    _e(
+        "Milky Way",
+        EntityType.ASTRONOMICAL_OBJECT,
+        "milky way",
+        "galaxy",
+        "galaxias",
+        r"\bti[aā]nh[eé]\b",
+        "(?:天河)",
+        "sky river",
+    ),
 ]
 
 ZODIAC: list[LexEntry] = [

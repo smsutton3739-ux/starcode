@@ -11,6 +11,7 @@ import { Logo } from "./Logo";
 const NAV = [
   { href: "/dashboard", label: "My analyses" },
   { href: "/explore", label: "Explore" },
+  { href: "/sky-myths", label: "Sky myths" },
   { href: "/about", label: "How it works" },
   { href: "/pricing", label: "Pricing" },
 ];
