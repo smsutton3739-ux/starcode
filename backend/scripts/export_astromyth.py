@@ -11,12 +11,13 @@ full page. Every number in the file comes from the astronomy engine; every word 
 from ``app/knowledge/astromyth.py``. The file is deterministic (no timestamps, fixed
 rounding, sorted keys) so ``--check`` can compare it byte for byte, and CI does.
 
-Frames are every 250 years from 3000 BCE to 2000 CE. Each holds, for that year: the
-mean RA/Dec of date of every star the figures use, each object's reference-star
+Frames are every 250 years from 3000 BCE to 2000 CE (round BCE/CE years, see
+``FRAME_YEARS``). Each holds, for that year: the mean RA/Dec of date of every star the figures use, each object's reference-star
 declination, whether that star is circumpolar or never rises at each tradition's home,
 its heliacal events there (or ``null`` and the engine's blocker), the pole star, the
 north galactic pole of date for drawing the Milky Way, and Venus' elongation through one
-synodic cycle.
+synodic cycle. ``reference_sky`` holds the same per-object facts for each tradition's
+own reference epoch, at its home.
 """
 
 from __future__ import annotations
@@ -45,7 +46,11 @@ from app.knowledge import astromyth  # noqa: E402
 from app.knowledge.corpus import HISTORICAL_SOURCES  # noqa: E402
 
 OUTPUT = BACKEND.parent / "frontend" / "data" / "astromyth.json"
-FRAME_YEARS = list(range(-3000, 2001, 250))
+# Round BCE and CE years, in astronomical numbering: 3000 BCE (-2999) ... 250 BCE (-249),
+# 1 CE, 250 CE ... 2000 CE. Labelled frames read "Sky in 2750 BCE", not "2751 BCE",
+# and the slider's ticks (2800 BCE, 2350, 1000, 1 CE, 2000) fall on years a reader
+# recognises. The step from 250 BCE to 1 CE is 250 years because there is no year 0.
+FRAME_YEARS = [y + 1 for y in range(-3000, 0, 250)] + [1] + list(range(250, 2001, 250))
 VENUS_SYNODIC_DAYS = 584
 VENUS_STEP_DAYS = 8
 
@@ -120,6 +125,41 @@ def _venus_cycle(year: int) -> list[dict]:
     return samples
 
 
+def _at_home(hr: int, year: int, tradition: dict) -> dict:
+    """Whether a star rises at a tradition's home in a year, and its heliacal events."""
+    star = BRIGHT_STARS[hr]
+    _, dec = star_equatorial_of_date(star, year)
+    home = tradition["home"]
+    rs = rising_hour_angle(dec, home["latitude"], STAR_RISING_ALTITUDE)
+    return {
+        "circumpolar": rs.always_above,
+        "never_rises": rs.always_below,
+        "heliacal": _heliacal(star.key, year, home["latitude"], home["longitude"]),
+    }
+
+
+def _reference_sky(tradition: dict) -> dict:
+    """Each object's sky at one tradition's home, in that tradition's reference year.
+
+    The tab panels' Calculation box is headed "{home}, {reference epoch}", and only one
+    reference epoch (Babylon's 1000 BCE) falls on a 250-year frame, so these are
+    computed separately rather than read from the nearest frame.
+    """
+    year = astromyth.reference_year(tradition)
+    objects = {}
+    for obj in astromyth.SKY_OBJECTS:
+        ref = obj["reference_star"]
+        if ref is None:
+            continue
+        _, dec = star_equatorial_of_date(BRIGHT_STARS[ref], year)
+        objects[obj["slug"]] = {
+            "reference_star": ref,
+            "reference_dec_deg": _r(dec, 2),
+            **_at_home(ref, year, tradition),
+        }
+    return {"year": year, "objects": objects, "venus_cycle": _venus_cycle(year)}
+
+
 def _frame(year: int, hrs: list[int]) -> dict:
     stars = {}
     for hr in hrs:
@@ -131,21 +171,11 @@ def _frame(year: int, hrs: list[int]) -> dict:
         ref = obj["reference_star"]
         if ref is None:
             continue
-        star = BRIGHT_STARS[ref]
-        _, dec = star_equatorial_of_date(star, year)
-        places = {}
-        for tradition in astromyth.TRADITIONS:
-            home = tradition["home"]
-            rs = rising_hour_angle(dec, home["latitude"], STAR_RISING_ALTITUDE)
-            places[tradition["key"]] = {
-                "circumpolar": rs.always_above,
-                "never_rises": rs.always_below,
-                "heliacal": _heliacal(star.key, year, home["latitude"], home["longitude"]),
-            }
+        _, dec = star_equatorial_of_date(BRIGHT_STARS[ref], year)
         objects[obj["slug"]] = {
             "reference_star": ref,
             "reference_dec_deg": _r(dec, 2),
-            "places": places,
+            "places": {t["key"]: _at_home(ref, year, t) for t in astromyth.TRADITIONS},
         }
 
     pole = pole_star(year)
@@ -178,6 +208,9 @@ def build() -> dict:
             "calendar": "Heliacal dates are given in the Julian and Gregorian calendars.",
             "member_stars_basis": astromyth.MEMBER_STARS_BASIS,
         },
+        # Catalogue stars that stand for something that is not a star, so the chart can
+        # draw them differently (the Orion Nebula as a haze, not a point).
+        "markers": {"orion_nebula": astromyth.M42_MARKER},
         "bibliography": astromyth.BIBLIOGRAPHY,
         "corpus_sources": {
             key: {
@@ -186,7 +219,10 @@ def build() -> dict:
             }
             for key in astromyth.CORPUS_SOURCE_KEYS
         },
-        "traditions": astromyth.TRADITIONS,
+        "traditions": [
+            {**t, "reference_year": astromyth.reference_year(t)} for t in astromyth.TRADITIONS
+        ],
+        "reference_sky": {t["key"]: _reference_sky(t) for t in astromyth.TRADITIONS},
         "objects": astromyth.SKY_OBJECTS,
         "entries": astromyth.ENTRIES,
         "ecliptic_belts": astromyth.ECLIPTIC_BELTS,

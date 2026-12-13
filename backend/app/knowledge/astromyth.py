@@ -511,6 +511,24 @@ TRADITIONS: list[dict[str, Any]] = [
 TRADITION_KEYS: tuple[str, ...] = tuple(t["key"] for t in TRADITIONS)
 
 
+def reference_year(tradition_record: dict[str, Any]) -> int:
+    """The engine (astronomical) year of a tradition's reference epoch.
+
+    ``reference_epoch`` is a round historical date as the build plan's table gives it,
+    negative for BCE: -1000 is "1000 BCE". The engine counts a year 0, so 1000 BCE is
+    astronomical -999. Kept as a function, not a second stored field, so the two
+    numbers cannot disagree.
+    """
+    return historical_to_astronomical(tradition_record["reference_epoch"])
+
+
+def historical_to_astronomical(year: int) -> int:
+    """-1000 (1000 BCE) becomes -999; CE years are unchanged."""
+    if year == 0:
+        raise ValueError("There is no year 0 in BCE/CE numbering: use -1 (1 BCE) or 1 (1 CE).")
+    return year + 1 if year < 0 else year
+
+
 # --------------------------------------------------------------------------------------
 # Sky objects
 # --------------------------------------------------------------------------------------

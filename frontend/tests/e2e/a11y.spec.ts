@@ -29,6 +29,12 @@ test.describe("static pages", () => {
     ["privacy", "/privacy"],
     ["terms", "/terms"],
     ["pricing", "/pricing"],
+    ["sky myths index", "/sky-myths"],
+    ["sky myths object page", "/sky-myths/orion"],
+    // Venus and the Milky Way draw different charts (a cycle, a band), so each is
+    // scanned in its own right rather than assumed to be covered by Orion.
+    ["sky myths planet page", "/sky-myths/venus"],
+    ["sky myths band page", "/sky-myths/milky-way"],
   ] as const) {
     test(`${name} has no WCAG A/AA violations`, async ({ page }) => {
       await page.goto(path);
@@ -45,6 +51,44 @@ test.describe("static pages", () => {
       expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
     });
   }
+});
+
+test.describe("the sky myths object page", () => {
+  test("tradition tabs follow the ARIA tabs pattern", async ({ page }) => {
+    await page.goto("/sky-myths/orion");
+    const tabs = page.getByRole("tab");
+    await expect(tabs).toHaveCount(6);
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    // Only the selected tab is in the Tab order; arrow keys move between them.
+    await expect(tabs.nth(1)).toHaveAttribute("tabindex", "-1");
+    await tabs.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1)).toBeFocused();
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("End");
+    await expect(tabs.nth(5)).toHaveAttribute("aria-selected", "true");
+    // Each tab names the panel it controls, and that panel is labelled by it.
+    const controls = await tabs.nth(5).getAttribute("aria-controls");
+    const panel = page.locator(`#${controls}`);
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveAttribute("role", "tabpanel");
+  });
+
+  test("the slider is labelled with the year it shows", async ({ page }) => {
+    await page.goto("/sky-myths/orion");
+    const slider = page.getByRole("slider", { name: /^Sky in \d+ (BCE|CE)$/ });
+    await expect(slider).toBeVisible();
+    await expect(slider).toHaveAttribute("aria-valuetext", /^Sky in \d+ (BCE|CE)$/);
+  });
+
+  test("the chart names its stars for a screen reader", async ({ page }) => {
+    await page.goto("/sky-myths/orion");
+    const chart = page.getByRole("img", { name: /Orion in .* figure/ });
+    await expect(chart).toBeVisible();
+    const desc = await chart.locator("desc").textContent();
+    expect(desc).toMatch(/Betelgeuse/);
+    expect(desc).toMatch(/Rigel/);
+  });
 });
 
 test.describe("the chart tools page", () => {

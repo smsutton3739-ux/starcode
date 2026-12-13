@@ -77,6 +77,14 @@ calendars, sacred numbers, symbols, prophecies and celestial objects · parses d
 expressions · converts calendars · computes the real sky for any date it finds ·
 gathers traditional and scholarly readings · audits its own evidence.
 
+### Sky myths
+
+`/sky-myths` shows eight sky objects (the Pleiades, Orion, Sirius, the Big Dipper,
+Taurus, Scorpius, the Milky Way and Venus) as six traditions named them, drawn on the
+real sky for any 250-year step from 3000 BCE to 2000 CE. Every identification and story
+cites a closed bibliography; every computed date comes from the engine below. Cells our
+sources do not support are shown empty, with the reason. No model is involved.
+
 ### The astronomy is real
 
 Not lookups — computation, from published algorithms, offline and deterministic:
@@ -191,12 +199,12 @@ backend/
     core/         config, logging, security, rate limiting, middleware
     workers/      background job runner, seed CLI
   alembic/        migrations
-  tests/          325 tests
+  tests/          534 tests
 frontend/
   app/            App Router pages
   components/     report viewer, sky map, claim cards, converters
   lib/            API client, claim presentation, types
-  tests/          29 unit, 26 e2e, 20 accessibility
+  tests/          63 unit, 41 e2e, 37 accessibility
 docs/             installation, deployment, API, architecture, developer, admin, user
 ```
 
@@ -205,10 +213,10 @@ docs/             installation, deployment, API, architecture, developer, admin,
 ## Testing
 
 ```bash
-cd backend && pytest                      # 325 tests, no services needed
-cd frontend && npm test                   # 29 unit tests
+cd backend && pytest                      # 534 tests, no services needed
+cd frontend && npm test                   # 63 unit tests
 ./scripts/e2e-backend.sh &                # then, in frontend/
-cd frontend && npx playwright test        # 26 e2e + 20 accessibility
+cd frontend && npx playwright test        # 41 e2e + 37 accessibility
 ```
 
 The backend suite runs on SQLite with the offline provider, so it needs no database, no

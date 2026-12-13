@@ -254,7 +254,7 @@ def test_committed_export_matches_the_data():
     hrs = export._figure_star_hrs()
     by_year = {f["year"]: f for f in committed["frames"]}
     assert sorted(by_year) == export.FRAME_YEARS
-    for year in (-2250, 1000):
+    for year in (-2249, 1000):
         rebuilt = json.loads(json.dumps(export._frame(year, hrs), sort_keys=True))
         assert by_year[year] == rebuilt, f"frame {year} is stale"
 
@@ -275,10 +275,40 @@ def test_export_frames_agree_with_the_engine():
     committed = json.loads(_load_export().OUTPUT.read_text(encoding="utf-8"))
     by_year = {f["year"]: f for f in committed["frames"]}
     assert by_year[2000]["pole_star"]["name"] == "Polaris"
-    assert by_year[-2750]["pole_star"]["name"] == "Thuban"
+    assert by_year[-2999]["pole_star"]["name"] == "Thuban"
     sirius = by_year[250]["objects"]["sirius"]["places"]["egyptian"]["heliacal"]
     assert sirius["blocker"] is None
     # A star with no sourced arcus visionis gets the engine's blocker, never a date.
     pleiades = by_year[250]["objects"]["pleiades"]["places"]["egyptian"]["heliacal"]
     assert pleiades["first_visibility"] is None
     assert pleiades["blocker"]
+
+
+def test_frames_fall_on_round_bce_and_ce_years():
+    from app.knowledge.astromyth import historical_to_astronomical as h
+
+    years = _load_export().FRAME_YEARS
+    assert years[0] == h(-3000) and years[-1] == 2000
+    # Every frame is a round 250 years in BCE/CE terms, so its label reads "2750 BCE".
+    labels = [1 - y if y <= 0 else y for y in years]
+    assert all(label % 250 == 0 or label == 1 for label in labels)
+
+
+def test_reference_year_converts_out_of_bce():
+    """The plan's reference epochs are BCE dates; the engine counts a year 0."""
+    babylon = astromyth.tradition("babylonian")
+    assert babylon["reference_epoch"] == -1000
+    assert astromyth.reference_year(babylon) == -999
+    assert astromyth.reference_year(astromyth.tradition("maya")) == 700
+    with pytest.raises(ValueError):
+        astromyth.historical_to_astronomical(0)
+
+
+def test_reference_sky_is_computed_at_each_reference_epoch():
+    committed = json.loads(_load_export().OUTPUT.read_text(encoding="utf-8"))
+    for t in astromyth.TRADITIONS:
+        sky = committed["reference_sky"][t["key"]]
+        assert sky["year"] == astromyth.reference_year(t)
+        assert set(sky["objects"]) == {
+            o["slug"] for o in astromyth.SKY_OBJECTS if o["reference_star"] is not None
+        }
