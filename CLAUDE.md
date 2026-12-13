@@ -109,7 +109,7 @@ first. `scripts/e2e-backend.sh` wipes `/tmp/starcode-e2e` and touches nothing el
 also creates a throwaway admin (`E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`, defaults in the
 script) that `tests/e2e/birthSky.spec.ts` signs in as; the database is deleted every run.
 
-`npm run test:a11y` runs the accessibility suite alone (`tests/e2e/a11y.spec.ts`, 42
+`npm run test:a11y` runs the accessibility suite alone (`tests/e2e/a11y.spec.ts`, 44
 tests). Playwright's positional argument is a regex matched against the path *as the
 runner resolves it*, so a filter that omits the `e2e/` segment silently selects nothing
 rather than erroring usefully — check `--list` before trusting a narrowed run.
@@ -177,7 +177,7 @@ frontend/
   components/           ReportView, ClaimCard, SkyMap, Timeline, EntityTable,
                         CalendarConverter, EclipseFinder, ReasoningTrace,
                         StarFigure, TraditionTabs, EpochSlider, SkyMythExplorer,
-                        BirthSkyForm, BirthSkyPanels, …
+                        BirthSkyForm, BirthSkyPanels, SkyObjectCard, …
   lib/                  api.ts (client + token storage), claims.ts (presentation
                         contract), types.ts, embeds.ts, astromyth.ts (server-only
                         reader for data/astromyth.json), skyProjection.ts, skyText.ts
@@ -393,6 +393,10 @@ their citations.
   one object's stars and frames. Next's file tracing includes the JSON in both routes'
   server bundles; the root layout's CSP nonce makes every page render per request, so
   the file must be there at runtime, not only at build.
+- **The homepage leads with Birth Sky**, then a Sky Myths strip, then the analysis tool
+  unchanged (its headline is an `<h2>`; the hero owns the only `<h1>`). Results render in
+  place, never in the URL. The hero form calls `warmUpApi()` on first focus because the
+  free Render tier sleeps; don't remove it as an unused request.
 - Sky Myths copy follows the astromythology prompt's section 0: plain sentences, no em
   dashes. `tests/unit/skyMyths.test.ts` checks the computed sentences in `lib/skyText.ts`.
 

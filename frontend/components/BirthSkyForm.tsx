@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiRequestError, birthSky } from "@/lib/api";
+import { ApiRequestError, birthSky, warmUpApi } from "@/lib/api";
 import {
   browserTimeZone,
   MAX_YEAR,
@@ -29,11 +29,11 @@ const SLOW_AFTER_MS = 3000;
  */
 export function BirthSkyForm({
   resultHeadingLevel = 2,
-  onFirstFocus,
+  warmUp = false,
 }: {
   resultHeadingLevel?: 2 | 3;
-  /** Called once, the first time anything in the form takes focus. */
-  onFirstFocus?: () => void;
+  /** Send one request to wake the API the first time the form takes focus. */
+  warmUp?: boolean;
 }) {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -97,7 +97,7 @@ export function BirthSkyForm({
   function firstFocus() {
     if (focused.current) return;
     focused.current = true;
-    onFirstFocus?.();
+    if (warmUp) warmUpApi();
   }
 
   return (

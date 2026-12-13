@@ -557,3 +557,15 @@ export function getDatingQuota(): Promise<DatingQuota> {
 export function birthSky(input: BirthSkyInput): Promise<BirthSkyResult> {
   return request<BirthSkyResult>("/birth-sky", { method: "POST", body: input });
 }
+
+/**
+ * Wake the API before the visitor submits anything.
+ *
+ * The free Render tier sleeps after a quiet spell and takes up to a minute to start, and
+ * the birth-sky form is the first thing most visitors use. Calling the liveness route
+ * (which touches no database) the moment the form gets focus starts that wake-up while
+ * they are still typing a date. Failure is ignored: this is a head start, not a check.
+ */
+export function warmUpApi(): void {
+  fetch(`${API}/health/live`, { method: "GET", cache: "no-store" }).catch(() => undefined);
+}

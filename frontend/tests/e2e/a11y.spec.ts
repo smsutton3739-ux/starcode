@@ -234,6 +234,19 @@ test.describe("the report", () => {
   });
 });
 
+test.describe("the front page outline", () => {
+  for (const theme of ["light", "dark"] as const) {
+    test(`has exactly one h1 in ${theme} mode`, async ({ page }) => {
+      await page.goto("/");
+      if (theme === "dark") {
+        await page.getByRole("button", { name: /dark mode/i }).click();
+      }
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.locator("h1")).toHaveText("Your birthday, under six ancient skies.");
+    });
+  }
+});
+
 test.describe("keyboard operation", () => {
   test("the skip link is the first stop and works", async ({ page }) => {
     await page.goto("/");
@@ -248,8 +261,10 @@ test.describe("keyboard operation", () => {
   test("the whole homepage flow is reachable by keyboard", async ({ page }) => {
     await page.goto("/");
 
-    // Tab until the textarea has focus, then type and submit without a mouse.
-    for (let index = 0; index < 15; index += 1) {
+    // Tab until the textarea has focus, then type and submit without a mouse. The
+    // birth-sky form and the eight sky-myth cards now come first, so the budget is
+    // larger than the 15 stops this once needed; it still bounds the walk.
+    for (let index = 0; index < 40; index += 1) {
       await page.keyboard.press("Tab");
       const id = await page.evaluate(() => document.activeElement?.id);
       if (id === "analyze-input") break;

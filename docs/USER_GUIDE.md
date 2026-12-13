@@ -8,7 +8,7 @@ read what it gives back.
 
 ## Getting an analysis
 
-1. Go to the homepage.
+1. Go to the homepage and scroll past the birth-sky form to the text box.
 2. Paste your text into the box.
 3. Press **ANALYZE**.
 
@@ -317,7 +317,7 @@ value exists (so far, for Sirius); elsewhere it says the value is missing.
 
 ## Birth sky
 
-**Birth sky** (`/birth-sky`, in the header) shows the real sky on a date between 1000
+**Birth sky** (at the top of the homepage, and at `/birth-sky` in the header) shows the real sky on a date between 1000
 and 3000 CE, read through the same six traditions. Each panel is computed for that
 tradition's home city (Babylon, Athens, Memphis, Kurukshetra, Chang'an, Tikal), not for
 where you were born: it shows what a sky-watcher there would have seen on your date.
