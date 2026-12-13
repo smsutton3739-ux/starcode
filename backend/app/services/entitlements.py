@@ -189,6 +189,44 @@ def record_dating_search(db: Session, user: User, analysis_id: str | None, mode:
     db.add(AstronomicalDatingUsage(user_id=user.id, analysis_id=analysis_id, mode=mode))
 
 
+# ======================================================================================
+# Birth Sky: which tradition panels a reader sees
+# ======================================================================================
+
+#: The panel every reader sees, signed in or not. Babylonian because MUL.APIN is the
+#: tradition with the most securely identified stars, so the free sample is the one
+#: that most fairly shows what the paid panels are like.
+BIRTH_SKY_FREE_PANELS: frozenset[str] = frozenset({"babylonian"})
+
+#: All six, in display order.
+BIRTH_SKY_PANELS: tuple[str, ...] = (
+    "babylonian",
+    "greco_roman",
+    "egyptian",
+    "vedic",
+    "chinese",
+    "maya",
+)
+
+
+def birth_sky_panels_unlocked(user: User | None) -> frozenset[str]:
+    """The Birth Sky panels this reader may read.
+
+    Anonymous and free readers get the Babylonian panel; paid readers and
+    administrators get all six. Decided by `unlocks_interpretation` rather than by
+    reading the tier here, so the admin bypass and any future change to who counts as
+    paying reach this feature by the same road as every other paid check.
+
+    A locked panel is not removed from the response. It keeps its key, its tradition
+    label, its home city and its place in the order; only its readable items are
+    withheld, so a reader sees exactly what they are missing (the same rule as locked
+    claims: locking is not deletion).
+    """
+    if unlocks_interpretation(user):
+        return frozenset(BIRTH_SKY_PANELS)
+    return BIRTH_SKY_FREE_PANELS
+
+
 def _lock_claim_dict(claim: dict[str, Any]) -> dict[str, Any]:
     """Replace the readable content of one already-serialised claim.
 
