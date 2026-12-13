@@ -35,6 +35,7 @@ test.describe("static pages", () => {
     // scanned in its own right rather than assumed to be covered by Orion.
     ["sky myths planet page", "/sky-myths/venus"],
     ["sky myths band page", "/sky-myths/milky-way"],
+    ["birth sky", "/birth-sky"],
   ] as const) {
     test(`${name} has no WCAG A/AA violations`, async ({ page }) => {
       await page.goto(path);
@@ -88,6 +89,37 @@ test.describe("the sky myths object page", () => {
     const desc = await chart.locator("desc").textContent();
     expect(desc).toMatch(/Betelgeuse/);
     expect(desc).toMatch(/Rigel/);
+  });
+});
+
+test.describe("birth sky results", () => {
+  async function submit(page: import("@playwright/test").Page) {
+    await page.goto("/birth-sky");
+    await page.getByLabel("Birth date").fill("1990-10-04");
+    await page.getByLabel("Time zone").selectOption("UTC");
+    await page.getByRole("button", { name: "Show my sky" }).click();
+    await expect(page.getByTestId("birth-sky-panel")).toHaveCount(6);
+  }
+
+  // The anonymous view is the one with both kinds of panel, open and locked.
+  for (const theme of ["light", "dark"] as const) {
+    test(`open and locked panels have no violations in ${theme} mode`, async ({ page }) => {
+      await submit(page);
+      if (theme === "dark") {
+        await page.getByRole("button", { name: /dark mode/i }).click();
+        await page.waitForTimeout(300);
+      }
+      const results = await scan(page);
+      expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+    });
+  }
+
+  test("focus moves to the result heading, and every badge has a text label", async ({ page }) => {
+    await submit(page);
+    await expect(page.getByRole("heading", { name: "4 October 1990" })).toBeFocused();
+    const open = page.locator('[data-panel="babylonian"]');
+    await expect(open.getByText("Calculation")).toBeVisible();
+    await expect(open.getByText("FREE", { exact: true })).toBeVisible();
   });
 });
 

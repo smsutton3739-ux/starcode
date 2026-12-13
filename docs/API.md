@@ -395,6 +395,30 @@ engine can and cannot do in its own words.
 
 ---
 
+## Birth sky
+
+### `POST /birth-sky`
+
+The sky on one date, read through six traditions from their home cities. No account
+needed; rate-limited (`birth_sky`). Nothing is stored or logged.
+
+```json
+{ "date": "1990-10-04", "local_time": "12:00", "utc_offset_minutes": 0 }
+```
+
+`date` is Gregorian, 1000 to 3000 CE. `local_time` is `HH:MM` or `null` (then the Moon is
+read at the start and end of the local day). `utc_offset_minutes` is the offset in force
+on that date; the browser works it out from its own time-zone data.
+
+The response has six `panels`, always in the same order, each with `key`, `label`,
+`home`, `status` (`free`, `paid` or `locked`), `locked` and `items`. A locked panel has
+an empty `items` list and is otherwise complete. Each item carries a `claim_type`
+(`astronomical_calculation` with its `engine`, or `traditional_interpretation` with
+`citations` and `reviewed`), its `text`, and `links` to Sky myths pages. A visibility
+value that has no published source is reported in `blocker`, never estimated.
+
+---
+
 ## Calendars
 
 | Endpoint | Purpose |

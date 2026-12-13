@@ -81,7 +81,7 @@ Redis and no API key are needed for almost any work.**
 
 ```bash
 # backend/
-pytest -q                          # 534 tests, ~45s, no services needed
+pytest -q                          # 557 tests, ~45s, no services needed
 pytest tests/test_astronomy.py -q  # one file
 pytest -k "eclipse" -q             # by name
 ruff check app tests scripts --fix
@@ -105,9 +105,11 @@ npx playwright test --project=chromium
 ```
 
 Playwright starts the web server itself on `:3100` (`next start`), so the build must run
-first. `scripts/e2e-backend.sh` wipes `/tmp/starcode-e2e` and touches nothing else.
+first. `scripts/e2e-backend.sh` wipes `/tmp/starcode-e2e` and touches nothing else. It
+also creates a throwaway admin (`E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`, defaults in the
+script) that `tests/e2e/birthSky.spec.ts` signs in as; the database is deleted every run.
 
-`npm run test:a11y` runs the accessibility suite alone (`tests/e2e/a11y.spec.ts`, 37
+`npm run test:a11y` runs the accessibility suite alone (`tests/e2e/a11y.spec.ts`, 42
 tests). Playwright's positional argument is a regex matched against the path *as the
 runner resolves it*, so a filter that omits the `e2e/` segment silently selects nothing
 rather than erroring usefully — check `--list` before trusting a narrowed run.
@@ -154,9 +156,11 @@ backend/
     calendars/          core (Rata Die arithmetic), service (specs + caveats) — PURE
     knowledge/          corpus, embeddings, rag, seed; astromyth (curated sky-myth
                         data, closed bibliography, every entry reviewed=False)
-    api/v1/routers/     health, auth, analyses, exports, uploads, search, library,
-                        reference (astronomy/calendars/corpus), admin
-    services/           ingest, url_fetch, export, analysis_service, tagging
+    api/v1/routers/     health, auth, analyses, billing, birth_sky, exports, uploads,
+                        search, library, reference (astronomy/calendars/corpus), admin
+    services/           ingest, url_fetch, export, analysis_service, tagging,
+                        entitlements, billing, birth_sky (six-tradition sky for a
+                        date; stores nothing)
     db/                 30 ORM models + 2 association tables (32 tables), session
     core/               config, logging, security, rate_limit, middleware
     workers/            runner (background jobs), seed_cli
@@ -164,14 +168,16 @@ backend/
   scripts/              create_admin.py, import_dataset.py, entrypoint.sh,
                         build_star_subset.py, export_astromyth.py (writes
                         frontend/data/astromyth.json; CI runs its --check)
-  tests/                17 files, 534 tests collected
+  tests/                18 files, 557 tests collected
 frontend/
   app/                  App Router pages (/, /analysis/[id], /dashboard, /explore,
                         /tools, /login, /admin, /shared/[id], /about, /auth/callback,
-                        /sky-myths, /sky-myths/[slug]); sitemap.ts, robots.ts
+                        /sky-myths, /sky-myths/[slug], /birth-sky); sitemap.ts,
+                        robots.ts
   components/           ReportView, ClaimCard, SkyMap, Timeline, EntityTable,
                         CalendarConverter, EclipseFinder, ReasoningTrace,
-                        StarFigure, TraditionTabs, EpochSlider, SkyMythExplorer, …
+                        StarFigure, TraditionTabs, EpochSlider, SkyMythExplorer,
+                        BirthSkyForm, BirthSkyPanels, …
   lib/                  api.ts (client + token storage), claims.ts (presentation
                         contract), types.ts, embeds.ts, astromyth.ts (server-only
                         reader for data/astromyth.json), skyProjection.ts, skyText.ts
@@ -294,6 +300,13 @@ quota needs something to run at the period boundary, and this deployment has no 
 worker by design, so a monthly limit would be one that silently never reset. Span caps:
 500 years free, 5,000 paid, applied by the API and clamped again in the agent. Admins are
 not metered and no usage row is written for them.
+
+`birth_sky_panels_unlocked()` decides which **Birth Sky** panels a reader sees: the
+Babylonian one for anonymous and free readers, all six for paid readers and admins,
+through `unlocks_interpretation()` like every other paid check. A locked panel keeps its
+key, label, home city and place in the order; only its items are withheld. The route
+takes no database session, writes no audit row and never logs the body: a birth date is
+personal data the service has no reason to keep.
 
 Webhook handling is idempotent through a `ProcessedStripeEvent` ledger keyed by the
 Stripe event id — Stripe redelivers, and a replayed activation must not re-grant a tier
@@ -437,6 +450,7 @@ new runtime dependency must be declared in `pyproject.toml`, not merely present 
 | `tests/test_astromyth_data.py` | The closed bibliography, PD-only quotes, no em dashes, nothing marked reviewed, the export is current |
 | `tests/test_dating_search.py` | The inverse search, incl. rediscovering the 7 BCE triple conjunction |
 | `tests/test_dating_quota.py` | Who may run a dating search, how often, over how many years |
+| `tests/test_birth_sky.py` | Birth Sky against the 2012 Long Count date, two IOTA lunar occultations and published sixty-day examples; per-reader gating; no row written |
 | `tests/test_agents.py` | Lexicon, offline engine, retrieval, orchestrator |
 | `tests/test_api.py` | HTTP surface end to end |
 | `tests/test_ingest_security.py` | Passwords, tokens, upload safety, SSRF, rate limits |

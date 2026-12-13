@@ -315,6 +315,28 @@ Where our sources record nothing for a tradition, the tab says so instead of bei
 out. The engine gives a first-dawn-appearance date only where a published visibility
 value exists (so far, for Sirius); elsewhere it says the value is missing.
 
+## Birth sky
+
+**Birth sky** (`/birth-sky`, in the header) shows the real sky on a date between 1000
+and 3000 CE, read through the same six traditions. Each panel is computed for that
+tradition's home city (Babylon, Athens, Memphis, Kurukshetra, Chang'an, Tikal), not for
+where you were born: it shows what a sky-watcher there would have seen on your date.
+
+- **Time is optional.** Without one, the Moon is read at the start and end of your local
+  day, and if it crosses from one constellation, nakṣatra or lodge into the next, both
+  are shown.
+- **The time zone** defaults to your browser's. The offset used is the one in force on
+  the date you entered, so summer time is handled.
+- **Each sentence is labelled** as a Calculation or as Tradition holds, the same as in a
+  report, and each sky object links to its Sky myths page.
+- **Visibility needs a published value.** Sirius has one, so its first dawn appearance
+  is given. The Pleiades and Venus do not, so the panel says the value is missing
+  instead of estimating it.
+
+Nothing you enter is stored: the date is sent once, answered and forgotten. Without a
+paid plan you see the Babylonian panel; the other five show what they are and a link to
+the plans.
+
 ---
 
 ## Advanced settings

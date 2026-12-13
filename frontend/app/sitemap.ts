@@ -9,7 +9,7 @@ import { siteUrl } from "@/lib/site";
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
-  const fixed = ["/", "/sky-myths", "/explore", "/about", "/pricing", "/privacy", "/terms"];
+  const fixed = ["/", "/birth-sky", "/sky-myths", "/explore", "/about", "/pricing", "/privacy", "/terms"];
   return [
     ...fixed.map((path) => ({ url: `${base}${path}` })),
     ...skyObjects().map((o) => ({ url: `${base}/sky-myths/${o.slug}` })),

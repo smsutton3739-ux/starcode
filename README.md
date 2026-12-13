@@ -85,6 +85,12 @@ real sky for any 250-year step from 3000 BCE to 2000 CE. Every identification an
 cites a closed bibliography; every computed date comes from the engine below. Cells our
 sources do not support are shown empty, with the reason. No model is involved.
 
+`/birth-sky` reads the real sky on a visitor's birth date through the same six
+traditions, each from its own home city: where the Moon, Sun and planets stood among the
+Babylonian path of the Moon, the nakṣatras and the Chinese lodges, the Egyptian, Maya
+and sixty-day calendar dates, and Sirius' dawn rising. Nothing entered is stored. The
+Babylonian panel is free; the other five are part of the paid plan.
+
 ### The astronomy is real
 
 Not lookups — computation, from published algorithms, offline and deterministic:
@@ -199,12 +205,12 @@ backend/
     core/         config, logging, security, rate limiting, middleware
     workers/      background job runner, seed CLI
   alembic/        migrations
-  tests/          534 tests
+  tests/          557 tests
 frontend/
   app/            App Router pages
   components/     report viewer, sky map, claim cards, converters
   lib/            API client, claim presentation, types
-  tests/          63 unit, 41 e2e, 37 accessibility
+  tests/          69 unit, 45 e2e, 42 accessibility
 docs/             installation, deployment, API, architecture, developer, admin, user
 ```
 
@@ -213,10 +219,10 @@ docs/             installation, deployment, API, architecture, developer, admin,
 ## Testing
 
 ```bash
-cd backend && pytest                      # 534 tests, no services needed
-cd frontend && npm test                   # 63 unit tests
+cd backend && pytest                      # 557 tests, no services needed
+cd frontend && npm test                   # 69 unit tests
 ./scripts/e2e-backend.sh &                # then, in frontend/
-cd frontend && npx playwright test        # 41 e2e + 37 accessibility
+cd frontend && npx playwright test        # 45 e2e + 42 accessibility
 ```
 
 The backend suite runs on SQLite with the offline provider, so it needs no database, no

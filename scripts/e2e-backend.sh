@@ -23,12 +23,28 @@ export RATE_LIMIT_ANONYMOUS_PER_HOUR=100000
 export RATE_LIMIT_USER_PER_HOUR=100000
 export LOG_LEVEL=WARNING
 
+# An administrator for the tests that need a signed-in reader (Birth Sky shows an admin
+# all six panels). Written straight to the throwaway database above, which is deleted on
+# every run, so this password protects nothing and exists nowhere else. The tests read
+# the same two variables, with the same defaults.
+export E2E_ADMIN_EMAIL="${E2E_ADMIN_EMAIL:-e2e-admin@starcode-test.org}"
+export E2E_ADMIN_PASSWORD="${E2E_ADMIN_PASSWORD:-e2e-only-admin-password}"
+
 python3 -c "
+import os
+from app.core.security import hash_password
+from app.db.models.user import Role, User
 from app.db.session import create_all, session_scope
 from app.knowledge.seed import seed_all
 create_all()
 with session_scope() as db:
     seed_all(db)
+    db.add(User(
+        email=os.environ['E2E_ADMIN_EMAIL'],
+        display_name='E2E admin',
+        role=Role.ADMIN,
+        hashed_password=hash_password(os.environ['E2E_ADMIN_PASSWORD']),
+    ))
 print('e2e database ready')
 "
 

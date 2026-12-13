@@ -44,6 +44,7 @@ const PLANS: Plan[] = [
       "The full astronomy engine — eclipses, phases, conjunctions, planetary positions",
       "Corpus matching with real citations",
       "Every export format: PDF, DOCX, CSV, Markdown, JSON",
+      "Birth sky: the Babylonian panel",
     ],
     excludes: [
       "Traditional interpretations",
@@ -64,6 +65,7 @@ const PLANS: Plan[] = [
       "Modern scholarly positions, with the disagreements reported",
       "AI hypotheses — confidence capped by policy, never presented as findings",
       "The full executive summary",
+      "Birth sky: all six traditions",
     ],
     cta: { label: "Subscribe", href: "/billing" },
     featured: true,
