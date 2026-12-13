@@ -7,7 +7,15 @@ labelled `astronomical_calculation` and audited later.
 
 from __future__ import annotations
 
-from app.astronomy import catalogs, events
+from app.astronomy import catalogs, events, visibility
+from app.astronomy.coordinates import (
+    VONDRAK_2011,
+    apply_proper_motion,
+    equatorial_to_ecliptic,
+    julian_epoch,
+    obliquity_of_date,
+    star_equatorial_of_date,
+)
 from app.astronomy.ephemeris import (
     NAKED_EYE_PLANETS,
     ZODIAC_SIGNS,
@@ -16,12 +24,20 @@ from app.astronomy.ephemeris import (
     moon_illuminated_fraction,
     moon_phase_name,
 )
+from app.astronomy.stars import BSC5_REFERENCE, find_star
 from app.astronomy.timescales import (
     decimal_year_from_jd,
     jd_from_gregorian,
     time_uncertainty,
+    ut_to_tt,
 )
-from app.calendars.core import gregorian_to_rd, rd_to_gregorian
+from app.calendars.core import (
+    gregorian_to_rd,
+    jd_from_rd,
+    julian_to_rd,
+    rd_to_gregorian,
+    rd_to_julian,
+)
 
 ENGINE_NAME = "starcode-astronomy/1.0 (Meeus + JPL Keplerian)"
 
@@ -237,6 +253,113 @@ def correlate_date(year: int, month: int | None = None, day: int | None = None) 
     return payload
 
 
+def _check_year(year: int) -> None:
+    if not -3000 <= year <= 3000:
+        raise AstronomyError(
+            "Year must be between 3000 BCE and 3000 CE (astronomical -3000..3000), the "
+            "range the precession and ephemeris models are validated for."
+        )
+
+
+def star_position(
+    key: str,
+    year: int,
+    month: int = 1,
+    day: int = 1,
+    hour_ut: float = 0.0,
+    calendar: str = "gregorian",
+) -> dict:
+    """A catalogue star's mean place of date: proper motion, then Vondrák precession.
+
+    ``calendar`` says how to read the date: ``gregorian`` (proleptic, like every other
+    endpoint here) or ``julian`` (how most ancient dates are published).
+    """
+    _check_year(year)
+    star = find_star(key)
+    if star is None:
+        raise AstronomyError(
+            f"No star {key!r} in the catalogue subset. Use a proper name such as 'sirius' "
+            "or an HR number such as 'hr2491'."
+        )
+    if calendar not in ("gregorian", "julian"):
+        raise AstronomyError("calendar must be 'gregorian' or 'julian'")
+    to_rd, from_rd = (
+        (julian_to_rd, rd_to_julian) if calendar == "julian" else (gregorian_to_rd, rd_to_gregorian)
+    )
+    rd = to_rd(year, month, day)
+    if from_rd(rd) != (year, month, day):
+        raise AstronomyError(
+            f"{year}-{month:02d}-{day:02d} is not a date in the {calendar} calendar."
+        )
+    jd_ut = jd_from_rd(rd, hour_ut / 24.0)
+    epoch = julian_epoch(ut_to_tt(jd_ut))
+    ra_pm, dec_pm = apply_proper_motion(star, epoch)
+    ra, dec = star_equatorial_of_date(star, epoch)
+    obliquity = obliquity_of_date(epoch)
+    lon, lat = equatorial_to_ecliptic(ra, dec, obliquity)
+    gy, gm, gd = rd_to_gregorian(rd)
+    jy, jm, jd_ = rd_to_julian(rd)
+    return {
+        "engine": ENGINE_NAME,
+        "star": star.to_dict(),
+        "date": {
+            "gregorian": {"year": gy, "month": gm, "day": gd},
+            "julian": {"year": jy, "month": jm, "day": jd_},
+            "hour_ut": hour_ut,
+            "julian_epoch": round(epoch, 4),
+        },
+        "j2000_with_proper_motion": {"ra_deg": round(ra_pm, 4), "dec_deg": round(dec_pm, 4)},
+        "equatorial_of_date": {"ra_deg": round(ra, 4), "dec_deg": round(dec, 4)},
+        "ecliptic_of_date": {"longitude_deg": round(lon, 4), "latitude_deg": round(lat, 4)},
+        "obliquity_deg": round(obliquity, 5),
+        "models": {
+            "catalogue": BSC5_REFERENCE,
+            "precession": VONDRAK_2011,
+            "proper_motion": "linear on the sky from J2000; perspective acceleration ignored",
+        },
+        "accuracy_note": (
+            "Mean place of date: nutation (up to 17″) and aberration (up to 20″) are not "
+            "applied. Precession error is a few arcseconds even at 3000 BCE."
+        ),
+    }
+
+
+def heliacal_events(target: str, year: int, lat: float, lon: float) -> dict:
+    """First morning and last evening visibility of a star or planet from a place."""
+    try:
+        rising = visibility.heliacal_rising(target, year, lat, lon)
+        setting = visibility.heliacal_setting(target, year, lat, lon)
+    except visibility.VisibilityError as exc:
+        raise AstronomyError(str(exc)) from exc
+    return {
+        "engine": ENGINE_NAME,
+        "target": rising["target"],
+        "year": year,
+        "location": rising["location"],
+        "criterion": rising["criterion"],
+        "criterion_sources": rising["criterion_sources"],
+        "arcus_visionis": rising.get("arcus_visionis"),
+        "rises_with_sun": rising.get("rises_with_sun"),
+        "first_visibility": rising.get("first_visibility"),
+        "last_visibility": setting.get("last_visibility"),
+        "sets_with_sun": setting.get("sets_with_sun"),
+        "blocker": rising.get("blocker"),
+        "uncertainty_note": rising.get("uncertainty_note"),
+        "calendar_note": rising["calendar_note"],
+        "note": rising.get("note"),
+        "models": rising["models"],
+    }
+
+
+def pole_star(year: int, within_degrees: float = 10.0) -> dict:
+    _check_year(year)
+    if not 0 < within_degrees <= 30:
+        raise AstronomyError("within_degrees must be between 0 and 30")
+    result = visibility.pole_star(year, within_degrees)
+    result["engine"] = ENGINE_NAME
+    return result
+
+
 def zodiac_sign_for_longitude(longitude: float) -> dict:
     sign = ZODIAC_SIGNS[int(longitude % 360 // 30)]
     return {
@@ -276,6 +399,9 @@ __all__ = [
     "catalogue_lookup",
     "correlate_date",
     "zodiac_sign_for_longitude",
+    "star_position",
+    "heliacal_events",
+    "pole_star",
     "julian_day_for",
     "year_from_julian_day",
 ]

@@ -86,6 +86,13 @@ Not lookups — computation, from published algorithms, offline and deterministi
 - **Moon** (ch. 47, abridged ELP-2000/82) and **Sun** (ch. 25)
 - **Planets** via the JPL/Standish Keplerian approximation, 3000 BCE – 3000 CE
 - **Conjunctions**, retrogrades, meteor showers, recorded comets and supernovae
+- **Fixed stars** from a Bright Star Catalogue subset, with proper motion and the
+  Vondrák et al. (2011) long-term precession, so a star's place in 2800 BCE is computed,
+  not assumed
+- **The local horizon**: sidereal time, altitude and azimuth, refraction, rising and
+  setting (Meeus ch. 12, 13, 15, 16), and the pole star of any year
+- **Heliacal events**: first dawn and last dusk visibility of a star or planet from a
+  named place, by arcus visionis, only where a published value exists
 
 Validated against Meeus' own worked examples and the historical record. The engine
 reproduces:
@@ -98,6 +105,9 @@ reproduces:
 | 2019 Jan lunar umbral magnitude | 1.1953 (NASA) | 1.193 |
 | Moon position, Meeus ex. 47.a | λ 133.167°, β −3.229°, 368409.7 km | ✅ all three |
 | 7 BCE Jupiter–Saturn triple conjunction | three passes, in Pisces | ✅ |
+| Long-term precession, −3000 to +2000 | ERFA `ltp` (Vondrák 2011) | ✅ under 1″ |
+| Pole star in 2800 BCE | Thuban, within 1° of the pole | ✅ 0.1° |
+| Sirius first seen at Memphis, 139 CE (Censorinus) | 20 or 21 July (Julian) | ✅ 18–21 July, nominal 20 |
 
 Every result carries its own accuracy. Eclipse notes differ by epoch. Conjunctions
 convert model position error into an explicit **timing** uncertainty, because for a slow
@@ -223,6 +233,12 @@ Stated plainly, so nothing here is mistaken for an oversight.
   tens of minutes, which moves the ground track by tens of degrees of longitude. Any tool
   showing a precise ancient eclipse path is overselling its precision.
 - **Planetary positions are approximations** — 0.3–0.6° over five millennia.
+- **Heliacal dates are ranges of days, not days.** First visibility depends on haze,
+  extinction and the observer's eyes, none of which a calculation knows. Each date comes
+  from a published arcus visionis range and is reported as the span that range gives,
+  typically a few days. Objects with no published value (so far, everything except
+  Sirius) get the dates they rise and set with the Sun and a stated gap instead of a
+  first-visibility date.
 - **It does not adjudicate religious or interpretive questions.** It reports what
   traditions have held and what scholars argue, attributed and sourced.
 - **It makes no claims about the future.** Prophetic material is described and readings

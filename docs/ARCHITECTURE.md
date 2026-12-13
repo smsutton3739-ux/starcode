@@ -269,6 +269,15 @@ Pure Python, no ephemeris files, no network.
 | Planets | JPL/Standish Keplerian, 3000 BCE–3000 CE | 0.3–0.6° |
 | Eclipses | Meeus ch. 54 | γ to ~0.0005 (modern) |
 | Phases, seasons | Meeus ch. 49, 27 | sub-minute |
+| Fixed stars | BSC5 subset, linear proper motion, Vondrák et al. 2011 precession | a few ″ of precession error at 3000 BCE |
+| Horizon | Meeus ch. 12, 13, 15, 16 | rising times to about a minute |
+| Heliacal events | Arcus visionis (Schoch's definition), sourced values only | a range of days |
+
+Precession is Vondrák, Capitaine & Wallace (2011), not the IAU 1976/2006 polynomials:
+those are fitted near J2000 and drift by arcminutes to degrees at 3000 BCE, which this
+engine reaches. The transcription is tested against ERFA's own implementation. Heliacal
+first and last visibility is only computed for objects with a published arcus visionis;
+everything else gets the dates it rises and sets with the Sun and an explicit `blocker`.
 
 Validation is against **external** sources — Meeus' worked examples, the NASA Five
 Millennium Canon, and the historical anchor eclipses — never against this implementation's

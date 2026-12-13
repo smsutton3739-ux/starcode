@@ -58,6 +58,10 @@ dev = [
     "pytest-cov>=6.0.0",
     "ruff>=0.8.0",
     "mypy>=1.13.0",
+    # Test oracle only: ERFA implements Vondrák et al. (2011) precession, and the star
+    # tests check this engine's own transcription of it against ERFA. The runtime never
+    # imports it, so it stays out of the production image.
+    "pyerfa>=2.0.1",
 ]
 
 [build-system]

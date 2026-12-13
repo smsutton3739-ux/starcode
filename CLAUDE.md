@@ -147,6 +147,8 @@ backend/
       lexicon.py        curated terms and patterns (recall floor for entities)
       report.py         claims → report structure
     astronomy/          timescales, ephemeris, events, catalogs, service — PURE, no I/O
+                        stars (+ generated bsc5_subset), coordinates (precession,
+                        horizon), visibility (heliacal events, pole star)
                         dating_search.py orchestrates service.py the other way round:
                         a described sky in, ranked candidate dates out
     calendars/          core (Rata Die arithmetic), service (specs + caveats) — PURE
@@ -415,6 +417,7 @@ new runtime dependency must be declared in `pyproject.toml`, not merely present 
 | `tests/test_contracts.py` | **The epistemic contract — read as the specification** |
 | `tests/test_calendars.py` | Conversions against published dates; round trips |
 | `tests/test_astronomy.py` | Meeus examples, NASA values, historical anchor eclipses |
+| `tests/test_stars_and_visibility.py` | Precession vs ERFA, pole stars, Meeus sidereal time, Censorinus' Sirius rising |
 | `tests/test_dating_search.py` | The inverse search, incl. rediscovering the 7 BCE triple conjunction |
 | `tests/test_dating_quota.py` | Who may run a dating search, how often, over how many years |
 | `tests/test_agents.py` | Lexicon, offline engine, retrieval, orchestrator |
