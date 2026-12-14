@@ -131,7 +131,14 @@ export default function AnalysisPage() {
       <header className="mb-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight">{analysis.title}</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-semibold tracking-tight">{analysis.title}</h1>
+              {analysis.options?.mode === "astromythology" && (
+                <span className="rounded-full border border-gold-500 bg-gold-50 px-3 py-0.5 text-sm font-medium text-gold-900 dark:border-gold-600 dark:bg-gold-950 dark:text-gold-200">
+                  Mode: Find the sky myths
+                </span>
+              )}
+            </div>
             <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
               {analysis.document?.word_count.toLocaleString()} words
               {analysis.detected_language && ` · ${analysis.detected_language}`}

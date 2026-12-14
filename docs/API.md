@@ -110,6 +110,30 @@ A search over a very wide span reports the window each scan actually covered rat
 implying it read the whole range: eclipse and conjunction scans are separately budgeted,
 and a bounded search that hides its bounds turns a budget into a finding.
 
+### Sky myths mode
+
+`"mode": "astromythology"` reads the text against the curated sky-myth grid (the data
+behind `/sky-myths`). It is gated exactly like the default `analyze` mode: anonymous
+requests are accepted, there is no quota, and on the free plan interpretive claims are
+locked the same way.
+
+The report gains a `sky_myths` section, placed after `astronomical_references`; reports
+from every other mode omit it. Its claims:
+
+| Claim | Type | `payload` |
+| --- | --- | --- |
+| A tradition's name for a sky object | `scholarly_interpretation`, cited from the closed bibliography | `kind: "identification"`, `sky_object`, `tradition`, `entry_id`, `confidence_label` (`secure` / `probable` / `disputed`), `reviewed` |
+| An account the sources give | `traditional_interpretation`, cited | the same, `kind: "account"` |
+| A rising at a tradition's home city | `astronomical_calculation`, naming the engine and Vondrák et al. 2011 | `kind: "heliacal"`, `year`, `place`, `events`, `arcus_visionis_source_keys` |
+| A note on the text's wording (model) | `textual_analysis` | `kind: "text_note"`, `sky_object` |
+| A possible link to a tradition (model, at most 5) | `ai_hypothesis` | `kind: "hypothesis"`, `entry_ids` |
+
+Risings are computed only when the text gives a date or was strongly identified as a
+dated corpus work. The section's `data` holds the layout: `objects` (each with its six
+`cells`, an empty one as `status: "none_attested"` with a `note`), `uncurated` (sky terms
+found with no grid entry), `era`, `computed`, `computation_note` and `synthesis` (the
+model step's status, and why it did not run when it did not).
+
 ### `GET /analyses/dating-quota`
 
 What is left of the account's dating allowance. Requires authentication.

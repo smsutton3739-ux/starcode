@@ -91,6 +91,13 @@ Babylonian path of the Moon, the nakṣatras and the Chinese lodges, the Egyptia
 and sixty-day calendar dates, and Sirius' dawn rising. Nothing entered is stored. The
 Babylonian panel is free; the other five are part of the paid plan.
 
+**Find the sky myths**, the third button under the analysis box, reads a pasted text
+against the same grid: for each object the text names, each tradition's cited name and
+stories, or "No entry" where the sources are silent. Risings at the traditions' home
+cities are computed only when the text supplies a date or is identified as a dated work.
+A language model adds notes on the text's wording and at most five hypotheses, each
+tied to a grid entry and labelled as conjecture. No account is needed.
+
 ### The astronomy is real
 
 Not lookups — computation, from published algorithms, offline and deterministic:
@@ -205,12 +212,12 @@ backend/
     core/         config, logging, security, rate limiting, middleware
     workers/      background job runner, seed CLI
   alembic/        migrations
-  tests/          557 tests
+  tests/          586 tests
 frontend/
   app/            App Router pages
   components/     report viewer, sky map, claim cards, converters
   lib/            API client, claim presentation, types
-  tests/          69 unit, 51 e2e, 44 accessibility
+  tests/          69 unit, 56 e2e, 47 accessibility
 docs/             installation, deployment, API, architecture, developer, admin, user
 ```
 
@@ -219,10 +226,10 @@ docs/             installation, deployment, API, architecture, developer, admin,
 ## Testing
 
 ```bash
-cd backend && pytest                      # 557 tests, no services needed
+cd backend && pytest                      # 586 tests, no services needed
 cd frontend && npm test                   # 69 unit tests
 ./scripts/e2e-backend.sh &                # then, in frontend/
-cd frontend && npx playwright test        # 51 e2e + 44 accessibility
+cd frontend && npx playwright test        # 56 e2e + 47 accessibility
 ```
 
 The backend suite runs on SQLite with the offline provider, so it needs no database, no

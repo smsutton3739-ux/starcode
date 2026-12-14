@@ -31,6 +31,7 @@ test.describe("the one-box promise", () => {
     // question — when does this text's sky point to — and a control buried in a drawer
     // would say it was a variant of analysis.
     await expect(page.getByRole("button", { name: "Date this text" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Find the sky myths" })).toBeVisible();
 
     // Advanced settings must not be visible until asked for.
     await expect(page.locator("#advanced-settings")).toHaveCount(0);

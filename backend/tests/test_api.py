@@ -617,3 +617,67 @@ class TestTrace:
             assert step["status"] in ("succeeded", "failed", "skipped")
             assert step["reasoning"], f"{step['agent']} gave no reasoning summary"
         assert trace["claim_type_totals"]
+
+
+class TestAstromythologyMode:
+    TEXT = "Which maketh Arcturus, Orion, and Pleiades, and the chambers of the south."
+
+    def test_anonymous_visitors_may_use_it(self, client):
+        created = client.post(
+            "/api/v1/analyses", json={"text": self.TEXT, "options": {"mode": "astromythology"}}
+        )
+        assert created.status_code == 202, created.text
+        token = created.json()["anonymous_token"]
+        assert wait_for(client, created.json()["id"], token)["status"] in ("completed", "partial")
+
+        detail = client.get(
+            f"/api/v1/analyses/{created.json()['id']}", headers={"X-Analysis-Token": token}
+        ).json()
+        section = next(s for s in detail["report"]["sections"] if s["key"] == "sky_myths")
+        assert [o["slug"] for o in section["data"]["objects"]] == ["pleiades", "orion"]
+
+    def test_an_unknown_mode_is_still_refused(self, client):
+        response = client.post(
+            "/api/v1/analyses", json={"text": self.TEXT, "options": {"mode": "astrology"}}
+        )
+        assert response.status_code == 422
+
+    def test_free_readers_get_the_same_locking_as_analyze(self, client, auth_headers):
+        from app.services.entitlements import LOCKED_STATEMENT
+
+        headers, _ = auth_headers()
+        created = client.post(
+            "/api/v1/analyses",
+            json={"text": self.TEXT, "options": {"mode": "astromythology"}},
+            headers=headers,
+        )
+        assert created.status_code == 202, created.text
+        wait_for(client, created.json()["id"], headers=headers)
+        detail = client.get(f"/api/v1/analyses/{created.json()['id']}", headers=headers).json()
+
+        section = next(s for s in detail["report"]["sections"] if s["key"] == "sky_myths")
+        for collection in (detail["claims"], section["claims"]):
+            sky = [c for c in collection if c["section"] == "sky_myths"]
+            assert sky
+            for claim in sky:
+                if claim["claim_type"] in (
+                    "scholarly_interpretation",
+                    "traditional_interpretation",
+                    "ai_hypothesis",
+                ):
+                    assert claim["locked"] is True
+                    assert claim["statement"] == LOCKED_STATEMENT
+                    # Locking is not deletion: the citations and the layout keys stay.
+                    assert claim["references"]
+                    assert claim["payload"]["sky_object"] in ("pleiades", "orion")
+
+    def test_admins_read_everything(self, client, auth_headers):
+        headers, _ = auth_headers(Role.ADMIN)
+        created = client.post(
+            "/api/v1/analyses",
+            json={"text": self.TEXT, "options": {"mode": "astromythology"}},
+            headers=headers,
+        )
+        wait_for(client, created.json()["id"], headers=headers)
+        detail = client.get(f"/api/v1/analyses/{created.json()['id']}", headers=headers).json()
+        assert not any(c["locked"] for c in detail["claims"])

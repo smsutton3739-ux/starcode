@@ -33,6 +33,7 @@ class Section(str, Enum):
     SOURCE_IDENTIFICATION = "source_identification"
     HISTORICAL_CONTEXT = "historical_context"
     ASTRONOMICAL_REFERENCES = "astronomical_references"
+    SKY_MYTHS = "sky_myths"
     DATING_CANDIDATES = "dating_candidates"
     CALENDAR_CONVERSION = "calendar_conversion"
     TIMELINE = "timeline"
@@ -57,6 +58,7 @@ SECTION_TITLES: dict[Section, str] = {
     Section.SOURCE_IDENTIFICATION: "Source Identification",
     Section.HISTORICAL_CONTEXT: "Historical Context",
     Section.ASTRONOMICAL_REFERENCES: "Astronomical References",
+    Section.SKY_MYTHS: "Sky Myths",
     Section.DATING_CANDIDATES: "Candidate Dates",
     Section.CALENDAR_CONVERSION: "Calendar Conversion",
     Section.TIMELINE: "Timeline",
@@ -203,6 +205,15 @@ FORBIDDEN_IN_RESTRICTED_MODES: frozenset[ClaimType] = frozenset(
 #: would make the report less honest, not more. What is restricted is the agent drawing
 #: the line from the text to the date.
 DATING_AGENT_NAMES: frozenset[str] = frozenset({"astronomical_dating", "advanced_dating"})
+
+#: Agents that read a text against the curated sky-myth grid with a language model.
+#:
+#: Their job is to observe and conjecture: what the text says about a star, and how a
+#: passage might connect to a tradition. Neither is evidence. The grid's own citations
+#: and the engine's computed risings come from the deterministic `astromythology` agent,
+#: which is deliberately not in this set. Unlike the dating restriction this applies in
+#: every mode, because no mode makes a model's say-so into history or a calculation.
+ASTROMYTH_AGENT_NAMES: frozenset[str] = frozenset({"astromyth_synthesis"})
 
 #: Types that constitute *evidence*. Everything else is commentary, however plausible.
 EVIDENCE_TYPES: frozenset[ClaimType] = frozenset(
@@ -419,6 +430,17 @@ def coerce_claim(claim: ClaimDraft, *, mode: str | None = None) -> ClaimDraft:
         )
         claim.claim_type = ClaimType.AI_HYPOTHESIS
 
+    if (
+        claim.produced_by in ASTROMYTH_AGENT_NAMES
+        and claim.claim_type in FORBIDDEN_IN_RESTRICTED_MODES
+    ):
+        downgrades.append(
+            f"{claim.claim_type.value} → ai_hypothesis (a model reading a text against the "
+            "sky-myth grid may observe and conjecture; it may not assert history or a "
+            "calculation)"
+        )
+        claim.claim_type = ClaimType.AI_HYPOTHESIS
+
     if claim.claim_type in REQUIRES_CITATION and not claim.citations:
         downgrades.append(f"{claim.claim_type.value} → ai_hypothesis (no citation supplied)")
         claim.claim_type = ClaimType.AI_HYPOTHESIS
@@ -611,6 +633,7 @@ __all__ = [
     "RESTRICTED_DATING_MODES",
     "FORBIDDEN_IN_RESTRICTED_MODES",
     "DATING_AGENT_NAMES",
+    "ASTROMYTH_AGENT_NAMES",
     "MATCHED_KEY",
     "UNMATCHED_KEY",
     "asserts_a_future_event",

@@ -315,6 +315,25 @@ Where our sources record nothing for a tradition, the tab says so instead of bei
 out. The engine gives a first-dawn-appearance date only where a published visibility
 value exists (so far, for Sirius); elsewhere it says the value is missing.
 
+### Find the sky myths in a text
+
+The third button under the text box, **Find the sky myths**, reads what you paste
+against the same eight objects and six traditions. No account is needed. The report
+opens with the usual sections and adds **Sky Myths**:
+
+- One row per sky object the text names, with a card for each tradition: its name for
+  the object, how firmly that is identified, a line from its story, and the sources. A
+  tradition with nothing in our sources shows "No entry" and says so.
+- A **Calculation** box. Sky events are computed only when the text gives a date, or
+  is recognised as a dated work. Otherwise it says "No sky positions computed", because
+  a rising can be made to fit any date you like.
+- A **Text analysis** box and, sometimes, **AI hypotheses**: what the text itself says
+  about each object, and possible links to a tradition. These need the language model,
+  and are labelled as conjecture.
+
+On the free plan the names stay visible, and the readings are held back with their
+sources listed, the same as in any report.
+
 ## Birth sky
 
 **Birth sky** (at the top of the homepage, and at `/birth-sky` in the header) shows the real sky on a date between 1000

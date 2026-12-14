@@ -230,16 +230,18 @@ export interface AnalysisStatusResponse {
 /**
  * Which pipeline an analysis runs.
  *
- * `analyze` is the ordinary report and the default everywhere. The rest run an
- * astronomical dating search: `date` is the free one (five per account, ever), and the
- * other three are paid.
+ * `analyze` is the ordinary report and the default everywhere. `date` and the three
+ * after it run an astronomical dating search: `date` is the free one (five per account,
+ * ever), and the other three are paid. `astromythology` reads the text against the
+ * curated sky-myth grid and is gated like `analyze`: no account needed.
  */
 export type AnalysisMode =
   | "analyze"
   | "date"
   | "rectification"
   | "eschatological"
-  | "historicizing";
+  | "historicizing"
+  | "astromythology";
 
 export const PAID_DATING_MODES: AnalysisMode[] = [
   "rectification",
@@ -364,4 +366,30 @@ export interface BillingStatus {
   billing_enabled: boolean;
   unlocks_interpretation: boolean;
   byok_key_last4: string | null;
+}
+
+/** One tradition's cell for a sky object, as the Sky Myths report section lays it out. */
+export interface SkyMythCell {
+  entry_id: string;
+  tradition: string;
+  tradition_label: string;
+  status: "attested" | "none_attested";
+  reviewed: boolean;
+  native_name?: string;
+  transliteration?: string | null;
+  confidence_label?: "secure" | "probable" | "disputed";
+  note?: string;
+}
+
+/**
+ * The structure of the `sky_myths` report section. Layout only: what the grid says is
+ * in the section's claims, where the free-plan lock applies to it.
+ */
+export interface SkyMythsData {
+  objects: Array<{ slug: string; label: string; surfaces: string[]; cells: SkyMythCell[] }>;
+  uncurated: string[];
+  era: { years: number[]; basis: string } | null;
+  computed: boolean;
+  computation_note: string;
+  synthesis: { status: string; note: string | null } | null;
 }

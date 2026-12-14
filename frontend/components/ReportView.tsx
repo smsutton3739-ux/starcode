@@ -7,8 +7,9 @@ import { EntityTable } from "./EntityTable";
 import { ConfidencePanel } from "./ConfidencePanel";
 import { ReasoningTrace } from "./ReasoningTrace";
 import { DatingCandidates } from "./DatingCandidates";
+import { SkyMythsReport } from "./SkyMythsReport";
 import { claimStyle } from "@/lib/claims";
-import type { AnalysisDetail, ClaimType, ReportSection } from "@/lib/types";
+import type { AnalysisDetail, ClaimType, ReportSection, SkyMythsData } from "@/lib/types";
 
 const ALL_TYPES: ClaimType[] = [
   "source_text",
@@ -110,7 +111,7 @@ export function ReportView({ analysis }: { analysis: AnalysisDetail }) {
                 >
                   <span aria-hidden="true">{style.icon}</span>
                   {style.label}
-                  <span className="ml-1 tabular-nums opacity-70">
+                  <span className="ml-1 tabular-nums">
                     {presentTypes.get(type)}
                   </span>
                 </button>
@@ -176,9 +177,14 @@ function SectionBlock({
   // section renders through its own component and the claim cards below are suppressed
   // for it — showing both would print every candidate twice.
   const isDatingSection = section.key === "dating_candidates";
-  const cardClaims = isDatingSection
-    ? claims.filter((claim) => claim.claim_type !== "astronomical_dating_candidate")
-    : claims;
+  // Sky Myths is laid out by object and tradition, so it too renders every claim
+  // through its own component rather than as one flat list.
+  const isSkyMythsSection = section.key === "sky_myths" && Array.isArray(data.objects);
+  const cardClaims = isSkyMythsSection
+    ? []
+    : isDatingSection
+      ? claims.filter((claim) => claim.claim_type !== "astronomical_dating_candidate")
+      : claims;
 
   const hasStructuredContent =
     section.key === "timeline" ||
@@ -225,6 +231,10 @@ function SectionBlock({
       )}
 
       {isDatingSection && <DatingCandidates claims={claims} />}
+
+      {isSkyMythsSection && (
+        <SkyMythsReport data={data as unknown as SkyMythsData} claims={claims} />
+      )}
 
       {cardClaims.length > 0 && (
         <div className="mt-4 space-y-3">

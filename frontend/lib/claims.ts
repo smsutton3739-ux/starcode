@@ -204,6 +204,7 @@ export const SECTION_ORDER = [
   "source_identification",
   "historical_context",
   "astronomical_references",
+  "sky_myths",
   "dating_candidates",
   "calendar_conversion",
   "timeline",

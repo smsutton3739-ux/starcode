@@ -123,6 +123,44 @@ test.describe("birth sky results", () => {
   });
 });
 
+test.describe("the sky myths report", () => {
+  async function submit(page: import("@playwright/test").Page) {
+    await page.goto("/");
+    await page.fill(
+      "#analyze-input",
+      "Which maketh Arcturus, Orion, and Pleiades, and the chambers of the south.",
+    );
+    await page.getByRole("button", { name: "Find the sky myths" }).click();
+    await expect(page.getByRole("heading", { name: "Sky Myths", level: 2 })).toBeVisible({
+      timeout: 90_000,
+    });
+  }
+
+  // Anonymous, so the scan covers the locked compact cards and the "No entry" card.
+  for (const theme of ["light", "dark"] as const) {
+    test(`has no WCAG A/AA violations in ${theme} mode`, async ({ page }) => {
+      await submit(page);
+      if (theme === "dark") {
+        await page.getByRole("button", { name: /dark mode/i }).click();
+        await page.waitForTimeout(300);
+      }
+      const results = await scan(page);
+      expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+    });
+  }
+
+  test("object headings sit under the section heading", async ({ page }) => {
+    await submit(page);
+    const levels = await page.$$eval("h1, h2, h3", (elements) =>
+      elements.map((element) => Number(element.tagName[1])),
+    );
+    expect(levels[0]).toBe(1);
+    for (let index = 1; index < levels.length; index += 1) {
+      expect(levels[index]! - levels[index - 1]!).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
 test.describe("the chart tools page", () => {
   /**
    * Tested apart from the other static pages because it embeds a third party.

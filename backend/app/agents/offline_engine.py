@@ -562,6 +562,12 @@ _HANDLERS = {
     "symbolism": _refuse("symbolic analysis requires interpretation, not term matching"),
     "executive_summary": _refuse("summary prose requires a language model"),
     "evidence_evaluation": _refuse("weighing evidence requires judgement"),
+    # The curated entries and any computed risings come from the deterministic
+    # astromythology agent and are complete without this. What is refused is reading the
+    # text against them, which a term matcher would only pretend to do.
+    "astromyth_synthesis": _refuse(
+        "reading what the text says about its sky objects requires a language model"
+    ),
 }
 
 

@@ -27,6 +27,10 @@ GENERATOR_VERSION = "1.0.0"
 EMPTY_SECTION_REASONS: dict[Section, str] = {
     Section.TRANSLATION: "The text is already in English, or no translation was produced.",
     Section.ASTRONOMICAL_REFERENCES: "No astronomical references were detected in this text.",
+    Section.SKY_MYTHS: (
+        'This analysis did not look for sky myths. Choose "Find the sky myths" to read '
+        "the text against the curated grid."
+    ),
     Section.CALENDAR_CONVERSION: "No date expressions were found that could be converted.",
     Section.TIMELINE: "No datable events were established, so no timeline could be built.",
     Section.SYMBOLISM: "No symbolic content was identified.",
@@ -79,11 +83,19 @@ def build_report(
             "computed": context.astronomy.get("computed", []),
         },
     }
+    sky_myths = _sky_myths_data(context, results)
+    if sky_myths:
+        section_data[Section.SKY_MYTHS] = sky_myths
 
     sections: list[dict] = []
     for section in SECTION_ORDER:
         if section == Section.EXECUTIVE_SUMMARY:
             continue  # assembled last, from everything else
+        if section == Section.SKY_MYTHS and not sky_myths:
+            # Only the "Find the sky myths" mode fills this section. Every other report
+            # leaves it out entirely rather than showing an empty heading, so the
+            # ordinary analysis reads exactly as it did before the mode existed.
+            continue
         section_claims = by_section[section]
         data = section_data.get(section, {})
         has_data = any(bool(value) for value in data.values())
@@ -133,6 +145,30 @@ def build_report(
         "reasoning_trace": trace,
         "word_count": word_count,
         "generator_version": GENERATOR_VERSION,
+    }
+
+
+def _sky_myths_data(context: AnalysisContext, results: list[AgentResult]) -> dict:
+    """The layout the Sky Myths section renders by, or {} when the mode did not run.
+
+    Structure only (which objects, which traditions, which cells are empty and why, and
+    whether anything was computed). What the grid says lives in the claims, where the
+    tier rule can reach it.
+    """
+    ran = {r.agent_name: r for r in results}
+    if "astromythology" not in ran:
+        return {}
+    synthesis = ran.get("astromyth_synthesis")
+    return {
+        **context.astromyth,
+        "synthesis": (
+            {
+                "status": synthesis.status,
+                "note": synthesis.reasoning_summary if synthesis.status != "succeeded" else None,
+            }
+            if synthesis
+            else None
+        ),
     }
 
 

@@ -21,6 +21,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.agents.astromythology import AstromythologyAgent, AstromythSynthesisAgent
 from app.agents.base import AgentResult, AnalysisContext, BaseAgent
 from app.agents.contracts import (
     SECTION_ORDER,
@@ -96,6 +97,24 @@ ADVANCED_DATING_PIPELINE: list[tuple[type[BaseAgent], float]] = [
     for agent, progress in DATING_PIPELINE
 ]
 
+#: "Find the sky myths" reads the text against the curated sky-myth grid.
+#:
+#: Historical context and interpretation are dropped: the grid supplies the traditions'
+#: readings with their citations, and the synthesis agent is the mode's one interpretive
+#: call. Five model calls instead of the default six (language, source identification,
+#: entities, synthesis, evidence). The astronomy agent stays, because the grid lookup
+#: starts from the references it detects.
+ASTROMYTH_PIPELINE: list[tuple[type[BaseAgent], float]] = [
+    (LanguageAgent, 0.10),
+    (SourceIdentificationAgent, 0.20),
+    (EntityAgent, 0.32),
+    (CalendarAgent, 0.44),
+    (AstronomyAgent, 0.56),
+    (AstromythologyAgent, 0.70),
+    (AstromythSynthesisAgent, 0.86),
+    (EvidenceAgent, 0.96),
+]
+
 #: Which pipeline each analysis mode runs.
 #:
 #: An unknown mode falls back to the default pipeline rather than raising: options come
@@ -106,6 +125,7 @@ PIPELINES_BY_MODE: dict[str, list[tuple[type[BaseAgent], float]]] = {
     "rectification": ADVANCED_DATING_PIPELINE,
     "eschatological": ADVANCED_DATING_PIPELINE,
     "historicizing": ADVANCED_DATING_PIPELINE,
+    "astromythology": ASTROMYTH_PIPELINE,
 }
 
 
@@ -419,7 +439,13 @@ def pipeline_description(
             "critical": agent_class.critical,
             "prompt_version": agent_class.prompt_version,
             "deterministic": agent_class
-            in (CalendarAgent, AstronomyAgent, AstronomicalDatingAgent, AdvancedDatingAgent),
+            in (
+                CalendarAgent,
+                AstronomyAgent,
+                AstronomicalDatingAgent,
+                AdvancedDatingAgent,
+                AstromythologyAgent,
+            ),
             "progress_after": progress,
         }
         for agent_class, progress in (pipeline or PIPELINE)
@@ -434,6 +460,7 @@ __all__ = [
     "PIPELINE",
     "DATING_PIPELINE",
     "ADVANCED_DATING_PIPELINE",
+    "ASTROMYTH_PIPELINE",
     "PIPELINES_BY_MODE",
     "SECTION_ORDER",
     "SECTION_TITLES",
