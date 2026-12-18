@@ -77,6 +77,27 @@ calendars, sacred numbers, symbols, prophecies and celestial objects · parses d
 expressions · converts calendars · computes the real sky for any date it finds ·
 gathers traditional and scholarly readings · audits its own evidence.
 
+### Sky myths
+
+`/sky-myths` shows eight sky objects (the Pleiades, Orion, Sirius, the Big Dipper,
+Taurus, Scorpius, the Milky Way and Venus) as six traditions named them, drawn on the
+real sky for any 250-year step from 3000 BCE to 2000 CE. Every identification and story
+cites a closed bibliography; every computed date comes from the engine below. Cells our
+sources do not support are shown empty, with the reason. No model is involved.
+
+The front page and `/birth-sky` read the real sky on a visitor's birth date through the same six
+traditions, each from its own home city: where the Moon, Sun and planets stood among the
+Babylonian path of the Moon, the nakṣatras and the Chinese lodges, the Egyptian, Maya
+and sixty-day calendar dates, and Sirius' dawn rising. Nothing entered is stored. The
+Babylonian panel is free; the other five are part of the paid plan.
+
+**Find the sky myths**, the third button under the analysis box, reads a pasted text
+against the same grid: for each object the text names, each tradition's cited name and
+stories, or "No entry" where the sources are silent. Risings at the traditions' home
+cities are computed only when the text supplies a date or is identified as a dated work.
+A language model adds notes on the text's wording and at most five hypotheses, each
+tied to a grid entry and labelled as conjecture. No account is needed.
+
 ### The astronomy is real
 
 Not lookups — computation, from published algorithms, offline and deterministic:
@@ -86,6 +107,13 @@ Not lookups — computation, from published algorithms, offline and deterministi
 - **Moon** (ch. 47, abridged ELP-2000/82) and **Sun** (ch. 25)
 - **Planets** via the JPL/Standish Keplerian approximation, 3000 BCE – 3000 CE
 - **Conjunctions**, retrogrades, meteor showers, recorded comets and supernovae
+- **Fixed stars** from a Bright Star Catalogue subset, with proper motion and the
+  Vondrák et al. (2011) long-term precession, so a star's place in 2800 BCE is computed,
+  not assumed
+- **The local horizon**: sidereal time, altitude and azimuth, refraction, rising and
+  setting (Meeus ch. 12, 13, 15, 16), and the pole star of any year
+- **Heliacal events**: first dawn and last dusk visibility of a star or planet from a
+  named place, by arcus visionis, only where a published value exists
 
 Validated against Meeus' own worked examples and the historical record. The engine
 reproduces:
@@ -98,6 +126,9 @@ reproduces:
 | 2019 Jan lunar umbral magnitude | 1.1953 (NASA) | 1.193 |
 | Moon position, Meeus ex. 47.a | λ 133.167°, β −3.229°, 368409.7 km | ✅ all three |
 | 7 BCE Jupiter–Saturn triple conjunction | three passes, in Pisces | ✅ |
+| Long-term precession, −3000 to +2000 | ERFA `ltp` (Vondrák 2011) | ✅ under 1″ |
+| Pole star in 2800 BCE | Thuban, within 1° of the pole | ✅ 0.1° |
+| Sirius first seen at Memphis, 139 CE (Censorinus) | 20 or 21 July (Julian) | ✅ 18–21 July, nominal 20 |
 
 Every result carries its own accuracy. Eclipse notes differ by epoch. Conjunctions
 convert model position error into an explicit **timing** uncertainty, because for a slow
@@ -181,12 +212,12 @@ backend/
     core/         config, logging, security, rate limiting, middleware
     workers/      background job runner, seed CLI
   alembic/        migrations
-  tests/          325 tests
+  tests/          586 tests
 frontend/
   app/            App Router pages
   components/     report viewer, sky map, claim cards, converters
   lib/            API client, claim presentation, types
-  tests/          29 unit, 26 e2e, 20 accessibility
+  tests/          69 unit, 56 e2e, 47 accessibility
 docs/             installation, deployment, API, architecture, developer, admin, user
 ```
 
@@ -195,10 +226,10 @@ docs/             installation, deployment, API, architecture, developer, admin,
 ## Testing
 
 ```bash
-cd backend && pytest                      # 325 tests, no services needed
-cd frontend && npm test                   # 29 unit tests
+cd backend && pytest                      # 586 tests, no services needed
+cd frontend && npm test                   # 69 unit tests
 ./scripts/e2e-backend.sh &                # then, in frontend/
-cd frontend && npx playwright test        # 26 e2e + 20 accessibility
+cd frontend && npx playwright test        # 56 e2e + 47 accessibility
 ```
 
 The backend suite runs on SQLite with the offline provider, so it needs no database, no
@@ -223,6 +254,12 @@ Stated plainly, so nothing here is mistaken for an oversight.
   tens of minutes, which moves the ground track by tens of degrees of longitude. Any tool
   showing a precise ancient eclipse path is overselling its precision.
 - **Planetary positions are approximations** — 0.3–0.6° over five millennia.
+- **Heliacal dates are ranges of days, not days.** First visibility depends on haze,
+  extinction and the observer's eyes, none of which a calculation knows. Each date comes
+  from a published arcus visionis range and is reported as the span that range gives,
+  typically a few days. Objects with no published value (so far, everything except
+  Sirius) get the dates they rise and set with the Sun and a stated gap instead of a
+  first-visibility date.
 - **It does not adjudicate religious or interpretive questions.** It reports what
   traditions have held and what scholars argue, attributed and sourced.
 - **It makes no claims about the future.** Prophetic material is described and readings

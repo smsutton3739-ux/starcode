@@ -25,11 +25,15 @@ class AnalysisOptions(BaseModel):
     detail_level: Literal["standard", "brief", "exhaustive"] = "standard"
     model_override: str | None = Field(default=None, max_length=80)
 
-    mode: Literal["analyze", "date", "rectification", "eschatological", "historicizing"] = "analyze"
+    mode: Literal[
+        "analyze", "date", "rectification", "eschatological", "historicizing", "astromythology"
+    ] = "analyze"
     """Which pipeline to run. `analyze` is the ordinary report and the default for every
     request that does not ask otherwise, so the main path is untouched by this field's
-    existence. The four others run an astronomical dating search; all of them require an
-    account, and the last three require a paid plan."""
+    existence. `date` and the three after it run an astronomical dating search; all of
+    them require an account, and the last three require a paid plan. `astromythology`
+    reads the text against the curated sky-myth grid and is gated exactly like `analyze`:
+    anonymous use allowed, no quota, interpretive claims locked on the free plan."""
 
     date_range_start: int | None = Field(default=None, ge=-3000, le=3000)
     date_range_end: int | None = Field(default=None, ge=-3000, le=3000)

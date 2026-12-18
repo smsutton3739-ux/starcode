@@ -24,6 +24,7 @@ import type {
   UploadResult,
   User,
 } from "./types";
+import type { BirthSkyInput, BirthSkyResult } from "./birthSky";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -544,4 +545,27 @@ export function getBillingStatus(): Promise<BillingStatus> {
  */
 export function getDatingQuota(): Promise<DatingQuota> {
   return request<DatingQuota>("/analyses/dating-quota");
+}
+
+// ---- birth sky -------------------------------------------------------------------
+
+/**
+ * The six-tradition sky for one date. POST so the date never sits in a URL, where every
+ * proxy and access log on the way would keep it. Signed-in readers send their token so
+ * the panels they have paid for come back open; nobody needs one.
+ */
+export function birthSky(input: BirthSkyInput): Promise<BirthSkyResult> {
+  return request<BirthSkyResult>("/birth-sky", { method: "POST", body: input });
+}
+
+/**
+ * Wake the API before the visitor submits anything.
+ *
+ * The free Render tier sleeps after a quiet spell and takes up to a minute to start, and
+ * the birth-sky form is the first thing most visitors use. Calling the liveness route
+ * (which touches no database) the moment the form gets focus starts that wake-up while
+ * they are still typing a date. Failure is ignored: this is a head start, not a check.
+ */
+export function warmUpApi(): void {
+  fetch(`${API}/health/live`, { method: "GET", cache: "no-store" }).catch(() => undefined);
 }

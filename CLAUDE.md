@@ -81,7 +81,7 @@ Redis and no API key are needed for almost any work.**
 
 ```bash
 # backend/
-pytest -q                          # 435 tests, ~50s, no services needed
+pytest -q                          # 586 tests, ~55s, no services needed
 pytest tests/test_astronomy.py -q  # one file
 pytest -k "eclipse" -q             # by name
 ruff check app tests scripts --fix
@@ -105,9 +105,11 @@ npx playwright test --project=chromium
 ```
 
 Playwright starts the web server itself on `:3100` (`next start`), so the build must run
-first. `scripts/e2e-backend.sh` wipes `/tmp/starcode-e2e` and touches nothing else.
+first. `scripts/e2e-backend.sh` wipes `/tmp/starcode-e2e` and touches nothing else. It
+also creates a throwaway admin (`E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD`, defaults in the
+script) that `tests/e2e/birthSky.spec.ts` signs in as; the database is deleted every run.
 
-`npm run test:a11y` runs the accessibility suite alone (`tests/e2e/a11y.spec.ts`, 20
+`npm run test:a11y` runs the accessibility suite alone (`tests/e2e/a11y.spec.ts`, 47
 tests). Playwright's positional argument is a regex matched against the path *as the
 runner resolves it*, so a filter that omits the `e2e/` segment silently selects nothing
 rather than erroring usefully — check `--list` before trusting a narrowed run.
@@ -141,32 +143,46 @@ backend/
       contracts.py      the epistemic contract — the most important file in the repo
       orchestrator.py   PIPELINE, persistence, tracing, progress
       specialists.py    the eight agents
+      astromythology.py the sky myths mode's two agents (grid lookup; synthesis)
       base.py           BaseAgent, AnalysisContext, AgentResult, SHARED_SYSTEM_RULES
       provider.py       AnthropicProvider | OfflineProvider selection
       offline_engine.py deterministic task implementations and explicit refusals
       lexicon.py        curated terms and patterns (recall floor for entities)
       report.py         claims → report structure
     astronomy/          timescales, ephemeris, events, catalogs, service — PURE, no I/O
+                        stars (+ generated bsc5_subset), coordinates (precession,
+                        horizon), visibility (heliacal events, pole star)
                         dating_search.py orchestrates service.py the other way round:
                         a described sky in, ranked candidate dates out
     calendars/          core (Rata Die arithmetic), service (specs + caveats) — PURE
-    knowledge/          corpus, embeddings, rag, seed
-    api/v1/routers/     health, auth, analyses, exports, uploads, search, library,
-                        reference (astronomy/calendars/corpus), admin
-    services/           ingest, url_fetch, export, analysis_service, tagging
+    knowledge/          corpus, embeddings, rag, seed; astromyth (curated sky-myth
+                        data, closed bibliography, every entry reviewed=False)
+    api/v1/routers/     health, auth, analyses, billing, birth_sky, exports, uploads,
+                        search, library, reference (astronomy/calendars/corpus), admin
+    services/           ingest, url_fetch, export, analysis_service, tagging,
+                        entitlements, billing, birth_sky (six-tradition sky for a
+                        date; stores nothing)
     db/                 30 ORM models + 2 association tables (32 tables), session
     core/               config, logging, security, rate_limit, middleware
     workers/            runner (background jobs), seed_cli
   alembic/versions/     6 migrations
-  scripts/              create_admin.py, import_dataset.py, entrypoint.sh
-  tests/                15 files, 435 tests collected
+  scripts/              create_admin.py, import_dataset.py, entrypoint.sh,
+                        build_star_subset.py, export_astromyth.py (writes
+                        frontend/data/astromyth.json; CI runs its --check)
+  tests/                18 files, 586 tests collected
 frontend/
   app/                  App Router pages (/, /analysis/[id], /dashboard, /explore,
-                        /tools, /login, /admin, /shared/[id], /about, /auth/callback)
+                        /tools, /login, /admin, /shared/[id], /about, /auth/callback,
+                        /sky-myths, /sky-myths/[slug], /birth-sky); sitemap.ts,
+                        robots.ts
   components/           ReportView, ClaimCard, SkyMap, Timeline, EntityTable,
-                        CalendarConverter, EclipseFinder, ReasoningTrace, …
+                        CalendarConverter, EclipseFinder, ReasoningTrace,
+                        StarFigure, TraditionTabs, EpochSlider, SkyMythExplorer,
+                        BirthSkyForm, BirthSkyPanels, SkyObjectCard, SkyMythsReport, …
   lib/                  api.ts (client + token storage), claims.ts (presentation
-                        contract), types.ts, embeds.ts
+                        contract), types.ts, embeds.ts, astromyth.ts (server-only
+                        reader for data/astromyth.json), skyProjection.ts, skyText.ts
+  data/astromyth.json   generated by backend/scripts/export_astromyth.py; never edit
   middleware.ts         nonce-based CSP, Node.js runtime
   tests/unit|e2e/       vitest; Playwright e2e + a11y
 docs/                   INSTALLATION, USER_GUIDE, API, ARCHITECTURE, DEVELOPER,
@@ -212,6 +228,29 @@ agent declines to correlate unasked: over a wide enough span something always ma
 Every candidate therefore carries the criteria it failed, and a candidate resting only on
 common phenomena (an eclipse, a season) says so in its own notes.
 
+### The sky myths pipeline
+
+`mode: "astromythology"` ("Find the sky myths" on the homepage) runs
+`ASTROMYTH_PIPELINE`: language, source identification, entities, calendar, astronomy,
+**`astromythology`**, **`astromyth_synthesis`**, evidence. Historical context and
+interpretation are dropped, so it makes five model calls instead of six. It is gated
+exactly like `analyze` (decision D9): anonymous use, no quota, the ordinary free-plan
+lock on interpretive claims. `is_dating_mode("astromythology")` is `False`.
+
+- `AstromythologyAgent` (`agents/astromythology.py`, deterministic) maps the sky objects
+  the astronomy agent detected (`TERM_TO_SKY_OBJECT`) onto the curated grid in
+  `knowledge/astromyth.py` and emits it as the grid types it: one cited
+  `scholarly_interpretation` per attested cell, one `traditional_interpretation` per
+  account, payload `{sky_object, tradition, entry_id, confidence_label, reviewed}`. An
+  empty (∅) cell produces no claim; the section data says "No entry" and why.
+- `AstromythSynthesisAgent` is the mode's one interpretive call: notes on what the text
+  says, and at most five `ai_hypothesis` claims, each tied to curated entry ids it was
+  given (any other is dropped). Offline it refuses and the section says so.
+- The `sky_myths` section's `data` holds layout only (objects, cells, the computation
+  note). The native names are in it on purpose, because they are what the free public
+  `/sky-myths/[slug]` page shows; what the grid *says* stays in claims, where the lock
+  reaches it. Reports from every other mode omit the section entirely.
+
 Invariants to preserve:
 
 - **Agents 4 and 5 must never call a language model.** Their output is arithmetic; routing
@@ -233,6 +272,18 @@ Invariants to preserve:
   texts use eclipse imagery constantly; matching a nearby eclipse to "the moon became as
   blood" produces a confident match every time and every one is meaningless. This
   restraint is deliberate — do not "improve" it into a search.
+- **The astromythology agent computes nothing without a date or an era.** Risings and
+  visibility at the traditions' home places are computed only for years the calendar
+  agent resolved from the text, or the composition window of a work the text was
+  *strongly* identified as; otherwise the section says "No sky positions computed" and
+  the `reasoning_summary` says why. Same reason as above: with no era, some rising fits
+  whatever date suits. First visibility is dated only where `ARCUS_VISIONIS` has a
+  sourced value (Sirius); every other star gets its cosmical rising and the blocker.
+- **Sky-myth synthesis output may never be typed as evidence**, in any mode.
+  `ASTROMYTH_AGENT_NAMES` in `contracts.py`; `coerce_claim()` downgrades its
+  `verified_history` or `astronomical_calculation` to `ai_hypothesis`, visibly. The
+  deterministic `astromythology` agent is not in the set: its risings are real
+  calculations.
 
 ### The offline provider is not a stub
 
@@ -285,6 +336,13 @@ quota needs something to run at the period boundary, and this deployment has no 
 worker by design, so a monthly limit would be one that silently never reset. Span caps:
 500 years free, 5,000 paid, applied by the API and clamped again in the agent. Admins are
 not metered and no usage row is written for them.
+
+`birth_sky_panels_unlocked()` decides which **Birth Sky** panels a reader sees: the
+Babylonian one for anonymous and free readers, all six for paid readers and admins,
+through `unlocks_interpretation()` like every other paid check. A locked panel keeps its
+key, label, home city and place in the order; only its items are withheld. The route
+takes no database session, writes no audit row and never logs the body: a birth date is
+personal data the service has no reason to keep.
 
 Webhook handling is idempotent through a `ProcessedStripeEvent` ledger keyed by the
 Stripe event id — Stripe redelivers, and a replayed activation must not re-grant a tier
@@ -364,6 +422,19 @@ their citations.
   per-analysis **anonymous capability token** in `localStorage` that is the only way an
   unauthenticated visitor retrieves their result. There is no server-side recovery.
 - Target: **zero WCAG 2.1 A/AA violations** on every page in both themes.
+- **The Sky Myths pages read `data/astromyth.json` from disk in `lib/astromyth.ts`**,
+  never by `import`. Importing an 800 KiB JSON file makes TypeScript infer a type for
+  every value, and anything a client component imported from there would ship the whole
+  file to the browser. Server components call `objectView(slug)` and pass the client only
+  one object's stars and frames. Next's file tracing includes the JSON in both routes'
+  server bundles; the root layout's CSP nonce makes every page render per request, so
+  the file must be there at runtime, not only at build.
+- **The homepage leads with Birth Sky**, then a Sky Myths strip, then the analysis tool
+  unchanged (its headline is an `<h2>`; the hero owns the only `<h1>`). Results render in
+  place, never in the URL. The hero form calls `warmUpApi()` on first focus because the
+  free Render tier sleeps; don't remove it as an unused request.
+- Sky Myths copy follows the astromythology prompt's section 0: plain sentences, no em
+  dashes. `tests/unit/skyMyths.test.ts` checks the computed sentences in `lib/skyText.ts`.
 
 ---
 
@@ -415,10 +486,13 @@ new runtime dependency must be declared in `pyproject.toml`, not merely present 
 | `tests/test_contracts.py` | **The epistemic contract — read as the specification** |
 | `tests/test_calendars.py` | Conversions against published dates; round trips |
 | `tests/test_astronomy.py` | Meeus examples, NASA values, historical anchor eclipses |
+| `tests/test_stars_and_visibility.py` | Precession vs ERFA, pole stars, Meeus sidereal time, Censorinus' Sirius rising |
+| `tests/test_astromyth_data.py` | The closed bibliography, PD-only quotes, no em dashes, nothing marked reviewed, the export is current |
 | `tests/test_dating_search.py` | The inverse search, incl. rediscovering the 7 BCE triple conjunction |
 | `tests/test_dating_quota.py` | Who may run a dating search, how often, over how many years |
-| `tests/test_agents.py` | Lexicon, offline engine, retrieval, orchestrator |
-| `tests/test_api.py` | HTTP surface end to end |
+| `tests/test_birth_sky.py` | Birth Sky against the 2012 Long Count date, two IOTA lunar occultations and published sixty-day examples; per-reader gating; no row written |
+| `tests/test_agents.py` | Lexicon, offline engine, retrieval, orchestrator; the sky myths mode (Job 9:9, ∅ cells, no era means no computation, the synthesis cap and downgrades) |
+| `tests/test_api.py` | HTTP surface end to end, incl. the sky myths mode anonymous and under the free-plan lock |
 | `tests/test_ingest_security.py` | Passwords, tokens, upload safety, SSRF, rate limits |
 | `tests/test_job_recovery.py` | Stale-job sweep |
 | `tests/test_config.py`, `test_db_config_is_shared.py`, `test_schema_widths.py` | Settings and schema invariants |
@@ -481,7 +555,10 @@ have different shapes.
 
 `AI_PROVIDER=auto` with a key set means every analysis makes **six** model calls — the
 six agents that are not `calendar` or `astronomy` — on `AI_MODEL`, currently
-`claude-opus-5`. Anonymous visitors can trigger this: analysis needs no account by
+`claude-opus-5`. The "Find the sky myths" mode makes **five** (it drops historical
+context and interpretation and adds `astromyth_synthesis`; the grid lookup and the
+risings are free), and skips the synthesis call entirely when the text names no curated
+sky object. `test_agents.py` checks both counts. Anonymous visitors can trigger this: analysis needs no account by
 design, and the only limit is `RATE_LIMIT_ANONYMOUS_PER_HOUR` (10 per IP).
 
 **The output side is the expensive one.** Input is a few thousand tokens per call

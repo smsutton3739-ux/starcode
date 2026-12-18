@@ -57,6 +57,50 @@ class TestLexicon:
         matches = lexicon.find_entities("and the moon became as blood")
         assert any(m.entry.canonical == "Lunar eclipse" for m in matches)
 
+    @pytest.mark.parametrize(
+        ("text", "canonical"),
+        [
+            ("MUL.MUL", "Pleiades"),
+            ("Kṛttikā", "Pleiades"),
+            ("Krittika", "Pleiades"),
+            ("Kimah", "Pleiades"),
+            ("昴宿", "Pleiades"),
+            ("the Mao lodge", "Pleiades"),
+            ("Sopdet", "Sirius"),
+            ("Sothis", "Sirius"),
+            ("Seirios", "Sirius"),
+            ("KAK.SI.SÁ", "Sirius"),
+            ("Tianlang", "Sirius"),
+            ("Meskhetyu", "Ursa Major"),
+            ("Saptarishi", "Ursa Major"),
+            ("the Seven Rishis", "Ursa Major"),
+            ("Seven Macaw", "Ursa Major"),
+            ("Wuqub Kaqix", "Ursa Major"),
+            ("Beidou", "Ursa Major"),
+            ("Rohini", "Aldebaran"),
+            ("Dilbat", "Venus"),
+            ("Taibai", "Venus"),
+            ("Galaxias", "Milky Way"),
+            ("Tianhe", "Milky Way"),
+            ("the Sky River", "Milky Way"),
+            ("參宿", "Orion"),
+            ("畢宿", "Hyades"),
+            ("心宿", "Antares"),
+        ],
+    )
+    def test_native_star_names_are_aliases(self, text, canonical):
+        found = {m.entry.canonical for m in lexicon.find_entities(text)}
+        assert canonical in found
+
+    @pytest.mark.parametrize(
+        "text",
+        # Short romanised lodge names are ordinary words and surnames; the bare
+        # characters are common words. Neither may be read as a star.
+        ["Mao Zedong", "Shen Kuo", "Bi Sheng", "Xin Zhui", "他參加了", "畢業", "心裡"],
+    )
+    def test_short_chinese_lodge_names_do_not_collide(self, text):
+        assert lexicon.find_entities(text) == []
+
     def test_sacred_numbers_spelled_and_numeric(self):
         numbers = lexicon.find_sacred_numbers(
             "his number is Six hundred threescore and six, and 144000 were sealed"
@@ -346,3 +390,241 @@ class TestOrchestrator:
         run_analysis(db, analysis)
         assert analysis.reports
         assert analysis.reports[0].executive_summary
+
+
+JOB_9_9 = "Which maketh Arcturus, Orion, and Pleiades, and the chambers of the south."
+
+
+class TestAstromythologyMode:
+    """The "Find the sky myths" mode (Part 5 of the astromythology build plan)."""
+
+    @staticmethod
+    def _run(db, analysis_factory, text: str):
+        analysis = analysis_factory(text)
+        analysis.options = {"mode": "astromythology"}
+        db.flush()
+        run_analysis(db, analysis)
+        report = analysis.reports[-1]
+        section = next(s for s in report.sections if s["key"] == "sky_myths")
+        return analysis, report, section
+
+    def test_the_mode_selects_its_own_pipeline(self):
+        from app.agents.orchestrator import ASTROMYTH_PIPELINE, pipeline_for
+
+        assert pipeline_for({"mode": "astromythology"}) is ASTROMYTH_PIPELINE
+        agents = pipeline_description(ASTROMYTH_PIPELINE)
+        assert [a["name"] for a in agents] == [
+            "language",
+            "source_identification",
+            "entities",
+            "calendar",
+            "astronomy",
+            "astromythology",
+            "astromyth_synthesis",
+            "evidence",
+        ]
+        assert [a["progress_after"] for a in agents] == sorted(a["progress_after"] for a in agents)
+
+    def test_five_model_calls_instead_of_six(self):
+        """The cost claim in CLAUDE.md, checked rather than asserted in prose."""
+        from app.agents.orchestrator import ASTROMYTH_PIPELINE
+
+        model_calling = [
+            a for a in pipeline_description(ASTROMYTH_PIPELINE) if not a["deterministic"]
+        ]
+        default_calling = [a for a in pipeline_description() if not a["deterministic"]]
+        assert len(model_calling) == 5
+        assert len(default_calling) == 6
+        assert "astromythology" not in {a["name"] for a in model_calling}
+
+    def test_it_is_not_a_dating_mode(self):
+        from app.services import entitlements
+
+        assert entitlements.is_dating_mode("astromythology") is False
+
+    def test_job_finds_orion_and_the_pleiades(self, db, analysis_factory):
+        _, _, section = self._run(db, analysis_factory, JOB_9_9)
+        slugs = [o["slug"] for o in section["data"]["objects"]]
+        assert slugs == ["pleiades", "orion"]
+        for obj in section["data"]["objects"]:
+            assert [c["tradition"] for c in obj["cells"]] == [
+                "babylonian",
+                "greco_roman",
+                "egyptian",
+                "vedic",
+                "chinese",
+                "maya",
+            ]
+
+    def test_an_empty_cell_stays_empty(self, db, analysis_factory):
+        """The Pleiades have no Egyptian entry. No claim may appear for that cell."""
+        _, _, section = self._run(db, analysis_factory, JOB_9_9)
+        pleiades = section["data"]["objects"][0]
+        egyptian = next(c for c in pleiades["cells"] if c["tradition"] == "egyptian")
+        assert egyptian["status"] == "none_attested"
+        assert egyptian["note"]
+        assert "native_name" not in egyptian
+        assert not [
+            c for c in section["claims"] if c["payload"].get("entry_id") == "pleiades:egyptian"
+        ]
+
+    def test_grid_claims_are_typed_and_cited_as_the_grid_types_them(self, db, analysis_factory):
+        _, _, section = self._run(db, analysis_factory, JOB_9_9)
+        identifications = [
+            c for c in section["claims"] if c["payload"].get("kind") == "identification"
+        ]
+        accounts = [c for c in section["claims"] if c["payload"].get("kind") == "account"]
+        # Five attested Pleiades cells and six attested Orion cells.
+        assert len(identifications) == 11
+        assert accounts
+        for claim in identifications:
+            assert claim["claim_type"] == "scholarly_interpretation"
+        for claim in accounts:
+            assert claim["claim_type"] == "traditional_interpretation"
+        for claim in identifications + accounts:
+            assert claim["references"], claim["statement"]
+            assert all(r["verified"] for r in claim["references"])
+            assert claim["payload"]["reviewed"] is False
+            assert claim["payload"]["confidence_label"] in ("secure", "probable", "disputed")
+            assert "contract_adjustments" not in claim["payload"]
+
+    def test_no_date_and_no_era_computes_nothing(self, db, analysis_factory):
+        analysis, _, section = self._run(db, analysis_factory, JOB_9_9)
+        assert not [c for c in section["claims"] if c["claim_type"] == "astronomical_calculation"]
+        assert section["data"]["computed"] is False
+        assert section["data"]["computation_note"].startswith("No sky positions computed.")
+        run = next(r for r in analysis.agent_runs if r.agent_name == "astromythology")
+        assert "no date" in run.reasoning_summary
+
+    def test_a_date_in_the_text_computes_risings_at_the_home_places(self, db, analysis_factory):
+        _, _, section = self._run(
+            db, analysis_factory, "In the year 432 BC Sirius rose before the Sun."
+        )
+        calculations = [
+            c for c in section["claims"] if c["claim_type"] == "astronomical_calculation"
+        ]
+        assert calculations
+        assert section["data"]["computed"] is True
+        for claim in calculations:
+            assert claim["engine"]
+            assert "Vondrák" in claim["algorithm_reference"]
+            assert claim["payload"]["year"] == -431
+        memphis = next(c for c in calculations if c["payload"]["tradition"] == "egyptian")
+        # Sirius has a sourced arcus visionis, so its first visibility is dated, and the
+        # claim names where the value comes from.
+        assert "first became visible before dawn" in memphis["statement"]
+        assert memphis["payload"]["arcus_visionis_source_keys"] == ["gautschy-2011", "dejong-2006"]
+
+    def test_a_star_without_a_sourced_arcus_visionis_is_not_dated(self, db, analysis_factory):
+        _, _, section = self._run(db, analysis_factory, "In the year 432 BC the Pleiades rose.")
+        calculations = [
+            c for c in section["claims"] if c["claim_type"] == "astronomical_calculation"
+        ]
+        assert calculations
+        for claim in calculations:
+            assert "first became visible" not in claim["statement"]
+            assert "no sourced arcus visionis" in claim["reasoning"]
+
+    def test_offline_the_synthesis_refuses_and_the_rest_renders(self, db, analysis_factory):
+        analysis, report, section = self._run(db, analysis_factory, JOB_9_9)
+        runs = {r.agent_name: r.status for r in analysis.agent_runs}
+        assert runs["astromyth_synthesis"] == "skipped"
+        assert runs["astromythology"] == "succeeded"
+        assert analysis.status in (AnalysisStatus.COMPLETED, AnalysisStatus.PARTIAL)
+        assert section["data"]["synthesis"]["status"] == "skipped"
+        assert "language model" in section["data"]["synthesis"]["note"]
+        # The grid claims are still there, and so is the rest of the report.
+        assert section["claims"]
+        astronomy = next(s for s in report.sections if s["key"] == "astronomical_references")
+        assert astronomy["claims"]
+
+    def test_mao_zedong_is_not_the_pleiades(self, db, analysis_factory):
+        _, _, section = self._run(db, analysis_factory, "Mao Zedong spoke at the meeting.")
+        assert section["data"]["objects"] == []
+
+    def test_the_ordinary_report_has_no_sky_myths_section(self, db, analysis_factory):
+        analysis = analysis_factory(JOB_9_9)
+        run_analysis(db, analysis)
+        keys = [s["key"] for s in analysis.reports[-1].sections]
+        assert "sky_myths" not in keys
+
+
+class _ScriptedProvider:
+    """Stands in for a model that misbehaves in exactly the ways the contract expects."""
+
+    name = "scripted"
+    model = "scripted-1"
+
+    def __init__(self, reply: dict) -> None:
+        self.reply = reply
+
+    def complete(self, system, prompt, **_kwargs):
+        import json
+
+        from app.agents.provider import LLMResponse
+
+        return LLMResponse(text=json.dumps(self.reply), provider=self.name, model=self.model)
+
+
+class TestAstromythSynthesisAgent:
+    @staticmethod
+    def _ctx(db):
+        from app.agents.base import AnalysisContext
+
+        ctx = AnalysisContext(
+            analysis_id="x", text=JOB_9_9, normalized_text=JOB_9_9, db=db,
+            options={"mode": "astromythology"},
+        )  # fmt: skip
+        ctx.astromyth = {"entry_ids": ["pleiades:babylonian", "orion:greco_roman"]}
+        return ctx
+
+    def _execute(self, db, reply):
+        from app.agents.astromythology import AstromythSynthesisAgent
+
+        return AstromythSynthesisAgent(provider=_ScriptedProvider(reply)).execute(self._ctx(db))
+
+    def test_evidence_typed_output_is_downgraded(self, db):
+        result = self._execute(
+            db,
+            {
+                "text_notes": [
+                    {
+                        "sky_object": "orion",
+                        "statement": "Orion rose heliacally in Job's time.",
+                        "claim_type": "astronomical_calculation",
+                    }
+                ],
+                "hypotheses": [],
+            },
+        )
+        (claim,) = result.claims
+        assert claim.claim_type is ClaimType.AI_HYPOTHESIS
+        assert claim.payload["contract_adjustments"]
+
+    def test_at_most_five_hypotheses_and_each_rests_on_a_listed_entry(self, db):
+        hypotheses = [
+            {"statement": f"Link {i}.", "entry_ids": ["orion:greco_roman"], "confidence": 0.9}
+            for i in range(8)
+        ] + [{"statement": "Rests on nothing listed.", "entry_ids": ["sirius:egyptian"]}]
+        result = self._execute(db, {"text_notes": [], "hypotheses": hypotheses})
+        assert len(result.claims) == 5
+        for claim in result.claims:
+            assert claim.claim_type is ClaimType.AI_HYPOTHESIS
+            assert claim.confidence <= 0.55
+            assert claim.payload["entry_ids"] == ["orion:greco_roman"]
+        assert result.data["dropped_hypotheses"] == 4
+
+    def test_nothing_to_read_against_means_no_model_call(self, db):
+        from app.agents.astromythology import AstromythSynthesisAgent
+        from app.agents.base import AnalysisContext
+
+        class Exploding:
+            name, model = "exploding", "x"
+
+            def complete(self, *_a, **_k):
+                raise AssertionError("the model must not be called")
+
+        ctx = AnalysisContext(analysis_id="x", text="t", normalized_text="t", db=db)
+        result = AstromythSynthesisAgent(provider=Exploding()).execute(ctx)
+        assert result.status == "skipped"
+        assert result.claims == []

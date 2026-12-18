@@ -106,6 +106,7 @@ loads but every request fails.
 | `CORS_ORIGINS` | Backend runtime | `https://example.com` |
 | `FRONTEND_BASE_URL` | Backend runtime | `https://example.com` |
 | `OAUTH_REDIRECT_BASE` | Backend runtime | `https://api.example.com` |
+| `SITE_URL` | Frontend server | `https://example.com` (the sitemap's and robots.txt's origin; defaults to astro-decoded.com) |
 
 Then, in your OAuth provider's console, add the redirect URI:
 

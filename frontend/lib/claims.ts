@@ -18,6 +18,12 @@ export interface ClaimStyle {
   badge: string;
   /** Left border used on the claim card. */
   border: string;
+  /**
+   * A whole card tinted in the claim's family, for surfaces that show one claim as a
+   * box rather than a list row (the Sky Myths tab panels). Fill and border only; the
+   * badge inside still carries the label and icon.
+   */
+  box: string;
   /** Icon glyph. Paired with text, never used alone — colour and shape are not enough. */
   icon: string;
   /** True for claim types that constitute evidence rather than commentary. */
@@ -33,6 +39,7 @@ export const CLAIM_STYLES: Record<ClaimType, ClaimStyle> = {
     badge:
       "bg-ink-100 text-ink-800 border-ink-300 dark:bg-ink-800 dark:text-ink-200 dark:border-ink-600",
     border: "border-l-ink-500",
+    box: "bg-ink-50 border-ink-300 dark:bg-ink-900 dark:border-ink-700",
     icon: "❝",
     isEvidence: true,
   },
@@ -44,6 +51,7 @@ export const CLAIM_STYLES: Record<ClaimType, ClaimStyle> = {
     badge:
       "bg-verdigris-50 text-verdigris-900 border-verdigris-300 dark:bg-verdigris-950 dark:text-verdigris-200 dark:border-verdigris-700",
     border: "border-l-verdigris-600",
+    box: "bg-verdigris-50 border-verdigris-200 dark:bg-verdigris-950 dark:border-verdigris-700",
     icon: "✓",
     isEvidence: true,
   },
@@ -55,6 +63,7 @@ export const CLAIM_STYLES: Record<ClaimType, ClaimStyle> = {
     badge:
       "bg-lapis-50 text-lapis-900 border-lapis-300 dark:bg-lapis-950 dark:text-lapis-200 dark:border-lapis-700",
     border: "border-l-lapis-700",
+    box: "bg-lapis-50 border-lapis-200 dark:bg-lapis-950 dark:border-lapis-700",
     icon: "∑",
     isEvidence: true,
   },
@@ -69,6 +78,7 @@ export const CLAIM_STYLES: Record<ClaimType, ClaimStyle> = {
     badge:
       "bg-lapis-50 text-lapis-900 border-lapis-400 dark:bg-lapis-950 dark:text-lapis-200 dark:border-lapis-600",
     border: "border-l-terra-500",
+    box: "bg-lapis-50 border-terra-200 dark:bg-lapis-950 dark:border-terra-700",
     icon: "◷",
     isEvidence: false,
   },
@@ -80,6 +90,7 @@ export const CLAIM_STYLES: Record<ClaimType, ClaimStyle> = {
     badge:
       "bg-reed-50 text-reed-900 border-reed-300 dark:bg-reed-950 dark:text-reed-200 dark:border-reed-700",
     border: "border-l-reed-700",
+    box: "bg-reed-50 border-reed-200 dark:bg-reed-950 dark:border-reed-700",
     icon: "❡",
     isEvidence: false,
   },
@@ -91,6 +102,7 @@ export const CLAIM_STYLES: Record<ClaimType, ClaimStyle> = {
     badge:
       "bg-gold-50 text-gold-900 border-gold-300 dark:bg-gold-950 dark:text-gold-200 dark:border-gold-700",
     border: "border-l-gold-600",
+    box: "bg-gold-50 border-gold-200 dark:bg-gold-950 dark:border-gold-700",
     icon: "☽",
     isEvidence: false,
   },
@@ -102,6 +114,7 @@ export const CLAIM_STYLES: Record<ClaimType, ClaimStyle> = {
     badge:
       "bg-plum-50 text-plum-900 border-plum-300 dark:bg-plum-950 dark:text-plum-200 dark:border-plum-700",
     border: "border-l-plum-600",
+    box: "bg-plum-50 border-plum-200 dark:bg-plum-950 dark:border-plum-700",
     icon: "§",
     isEvidence: false,
   },
@@ -113,6 +126,7 @@ export const CLAIM_STYLES: Record<ClaimType, ClaimStyle> = {
     badge:
       "bg-terra-50 text-terra-900 border-terra-400 dark:bg-terra-950 dark:text-terra-200 dark:border-terra-600",
     border: "border-l-terra-600",
+    box: "bg-terra-50 border-terra-200 dark:bg-terra-950 dark:border-terra-700",
     icon: "?",
     isEvidence: false,
   },
@@ -123,8 +137,42 @@ export const CLAIM_STYLES: Record<ClaimType, ClaimStyle> = {
     badge:
       "bg-ink-50 text-ink-700 border-ink-300 dark:bg-ink-900 dark:text-ink-300 dark:border-ink-700",
     border: "border-l-ink-400",
+    box: "bg-ink-50 border-ink-300 dark:bg-ink-900 dark:border-ink-700",
     icon: "—",
     isEvidence: false,
+  },
+};
+
+/**
+ * How firmly scholars identify a tradition's name with particular stars (the Sky Myths
+ * data's `identification.confidence`). Always shown as the word itself, in capitals, so
+ * the colour is a second signal and never the only one.
+ */
+export type IdentificationConfidence = "secure" | "probable" | "disputed" | "none";
+
+export const IDENTIFICATION_CONFIDENCE: Record<
+  IdentificationConfidence,
+  { label: string; text: string; description: string }
+> = {
+  secure: {
+    label: "SECURE",
+    text: "text-verdigris-800 dark:text-verdigris-200",
+    description: "The cited scholarship agrees on these stars.",
+  },
+  probable: {
+    label: "PROBABLE",
+    text: "text-gold-800 dark:text-gold-300",
+    description: "The usual identification, with some room for doubt.",
+  },
+  disputed: {
+    label: "DISPUTED",
+    text: "text-terra-800 dark:text-terra-200",
+    description: "Scholars disagree about which stars are meant.",
+  },
+  none: {
+    label: "NO ENTRY",
+    text: "text-ink-600 dark:text-ink-300",
+    description: "No securely attested name in the sources we use.",
   },
 };
 
@@ -156,6 +204,7 @@ export const SECTION_ORDER = [
   "source_identification",
   "historical_context",
   "astronomical_references",
+  "sky_myths",
   "dating_candidates",
   "calendar_conversion",
   "timeline",

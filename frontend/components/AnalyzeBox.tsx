@@ -122,7 +122,13 @@ export function AnalyzeBox() {
         payload = { text, options: withMode };
       }
 
-      setBusyLabel(mode === "analyze" ? "Starting analysis…" : "Searching the sky…");
+      setBusyLabel(
+        mode === "analyze"
+          ? "Starting analysis…"
+          : mode === "astromythology"
+            ? "Reading the sky myths…"
+            : "Searching the sky…",
+      );
       const created = await createAnalysis(payload);
       router.push(`/analysis/${created.id}`);
     } catch (cause) {
@@ -136,7 +142,7 @@ export function AnalyzeBox() {
         );
         // A refused dating search means the allowance is gone; reflect that immediately
         // so the button stops inviting a second attempt that will also fail.
-        if (cause.status === 402 && mode !== "analyze") {
+        if (cause.status === 402 && mode !== "analyze" && mode !== "astromythology") {
           getDatingQuota()
             .then(setQuota)
             .catch(() => undefined);
@@ -249,10 +255,11 @@ export function AnalyzeBox() {
         </div>
       </div>
 
-      {/* Two actions at the same visual level, because they answer two different
-          questions: "what is this text" and "when does its sky point to". Dating is not
-          a variant of analysis and burying it in advanced settings would say it was. */}
-      <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">
+      {/* Three actions at the same visual level, because they answer three different
+          questions: "what is this text", "when does its sky point to" and "what did six
+          traditions call the stars it names". None is a variant of analysis, and burying
+          one in advanced settings would say it was. */}
+      <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
         <button
           type="button"
           onClick={() => void submit("analyze")}
@@ -301,6 +308,16 @@ export function AnalyzeBox() {
             Date this text
           </button>
         )}
+
+        {/* No account needed, no quota: gated exactly like ANALYZE (decision D9). */}
+        <button
+          type="button"
+          onClick={() => void submit("astromythology")}
+          disabled={!canSubmit}
+          className="flex w-full items-center justify-center rounded-xl border-2 border-lapis-700 px-6 py-4 text-lg font-semibold text-lapis-800 transition-colors hover:bg-lapis-50 disabled:cursor-not-allowed disabled:border-ink-300 disabled:text-ink-400 dark:border-lapis-500 dark:text-lapis-300 dark:hover:bg-lapis-950 dark:disabled:border-ink-700 dark:disabled:text-ink-600 sm:w-auto"
+        >
+          Find the sky myths
+        </button>
       </div>
 
       <p className="mt-2 text-center text-xs text-ink-500 dark:text-ink-400 sm:text-right">

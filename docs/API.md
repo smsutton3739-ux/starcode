@@ -110,6 +110,30 @@ A search over a very wide span reports the window each scan actually covered rat
 implying it read the whole range: eclipse and conjunction scans are separately budgeted,
 and a bounded search that hides its bounds turns a budget into a finding.
 
+### Sky myths mode
+
+`"mode": "astromythology"` reads the text against the curated sky-myth grid (the data
+behind `/sky-myths`). It is gated exactly like the default `analyze` mode: anonymous
+requests are accepted, there is no quota, and on the free plan interpretive claims are
+locked the same way.
+
+The report gains a `sky_myths` section, placed after `astronomical_references`; reports
+from every other mode omit it. Its claims:
+
+| Claim | Type | `payload` |
+| --- | --- | --- |
+| A tradition's name for a sky object | `scholarly_interpretation`, cited from the closed bibliography | `kind: "identification"`, `sky_object`, `tradition`, `entry_id`, `confidence_label` (`secure` / `probable` / `disputed`), `reviewed` |
+| An account the sources give | `traditional_interpretation`, cited | the same, `kind: "account"` |
+| A rising at a tradition's home city | `astronomical_calculation`, naming the engine and Vondrák et al. 2011 | `kind: "heliacal"`, `year`, `place`, `events`, `arcus_visionis_source_keys` |
+| A note on the text's wording (model) | `textual_analysis` | `kind: "text_note"`, `sky_object` |
+| A possible link to a tradition (model, at most 5) | `ai_hypothesis` | `kind: "hypothesis"`, `entry_ids` |
+
+Risings are computed only when the text gives a date or was strongly identified as a
+dated corpus work. The section's `data` holds the layout: `objects` (each with its six
+`cells`, an empty one as `status: "none_attested"` with a `note`), `uncurated` (sky terms
+found with no grid entry), `era`, `computed`, `computation_note` and `synthesis` (the
+model step's status, and why it did not run when it did not).
+
 ### `GET /analyses/dating-quota`
 
 What is left of the account's dating allowance. Requires authentication.
@@ -331,6 +355,51 @@ and the ΔT uncertainty for that epoch.
 }
 ```
 
+### `GET /astronomy/stars/{key}/position`
+
+`key` is a star's proper name (`sirius`, `kaus-australis`) or its HR number (`hr2491`).
+`year`, `month`, `day`, `hour_ut`, and `calendar` (`gregorian`, the default, or `julian`,
+for dates as ancient sources publish them).
+
+Returns the catalogue entry (Bright Star Catalogue, 5th ed.), the J2000 position moved by
+proper motion, the mean RA/Dec of date (Vondrák et al. 2011 precession), the ecliptic
+longitude and latitude of date, and the obliquity. A name not in the catalogue subset is
+a 404. Nutation and aberration are not applied, and the response says so.
+
+### `GET /astronomy/heliacal`
+
+`target` (a star key as above, or `Mercury`…`Saturn`), `year`, `lat` (−66…66, north
+positive), `lon` (east positive).
+
+```json
+{
+  "target": { "key": "sirius", "label": "Sirius" },
+  "criterion": "Arcus visionis (Schoch): the Sun's depression below the horizon at the moment the object rises…",
+  "arcus_visionis": { "nominal_deg": 10, "low_deg": 9, "high_deg": 11, "source_keys": ["gautschy-2011", "dejong-2006"] },
+  "rises_with_sun":   { "julian": { "iso": "0139-07-09" }, "gregorian": { "iso": "0139-07-08" } },
+  "first_visibility": { "earliest": { "julian": { "iso": "0139-07-18" } },
+                        "nominal":  { "julian": { "iso": "0139-07-20" } },
+                        "latest":   { "julian": { "iso": "0139-07-21" } } },
+  "last_visibility":  { "…": "same shape" },
+  "sets_with_sun":    { "…": "same shape" },
+  "blocker": null,
+  "uncertainty_note": "The atmosphere dominates…"
+}
+```
+
+`first_visibility` and `last_visibility` are only computed for objects with a **published**
+arcus visionis (currently Sirius). For anything else they are `null` and `blocker` reads
+`"no sourced arcus visionis for this object"`; the dates the object rises and sets with
+the Sun are still returned, since they are geometry. A circumpolar star returns a
+blocker saying so. The year is read as Julian before 1582 and Gregorian from 1582, and
+every date is given in both calendars.
+
+### `GET /astronomy/pole`
+
+`year`, `within_degrees` (default 10). The brightest catalogue star within that distance
+of the north celestial pole, and separately the star nearest to it, each with its
+distance. Thuban in 2800 BCE, Polaris today.
+
 ### Also available
 
 | Endpoint | Returns |
@@ -347,6 +416,30 @@ and the ΔT uncertainty for that epoch.
 
 `GET /astronomy/engine` is worth reading before trusting any figure: it lists what the
 engine can and cannot do in its own words.
+
+---
+
+## Birth sky
+
+### `POST /birth-sky`
+
+The sky on one date, read through six traditions from their home cities. No account
+needed; rate-limited (`birth_sky`). Nothing is stored or logged.
+
+```json
+{ "date": "1990-10-04", "local_time": "12:00", "utc_offset_minutes": 0 }
+```
+
+`date` is Gregorian, 1000 to 3000 CE. `local_time` is `HH:MM` or `null` (then the Moon is
+read at the start and end of the local day). `utc_offset_minutes` is the offset in force
+on that date; the browser works it out from its own time-zone data.
+
+The response has six `panels`, always in the same order, each with `key`, `label`,
+`home`, `status` (`free`, `paid` or `locked`), `locked` and `items`. A locked panel has
+an empty `items` list and is otherwise complete. Each item carries a `claim_type`
+(`astronomical_calculation` with its `engine`, or `traditional_interpretation` with
+`citations` and `reviewed`), its `text`, and `links` to Sky myths pages. A visibility
+value that has no published source is reported in `blocker`, never estimated.
 
 ---
 

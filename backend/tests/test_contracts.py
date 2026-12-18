@@ -517,3 +517,61 @@ class TestTheFutureIsNeverAsserted:
                 make_claim(claim_type=ClaimType.AI_HYPOTHESIS, statement=statement)
             )
             assert claim.claim_type is ClaimType.AI_HYPOTHESIS, statement
+
+
+class TestSkyMythSynthesisMayNotAssertEvidence:
+    """A model reading a text against the sky-myth grid observes and conjectures.
+
+    Mirrors the dating-agent rule, scoped by agent name, but applies in every mode: no
+    mode turns a model's reading of a star into history or into a calculation.
+    """
+
+    @pytest.mark.parametrize(
+        "claim_type", [ClaimType.VERIFIED_HISTORY, ClaimType.ASTRONOMICAL_CALCULATION]
+    )
+    @pytest.mark.parametrize("mode", [None, "analyze", "astromythology", "date"])
+    def test_evidence_types_are_downgraded_visibly(self, claim_type, mode):
+        claim = coerce_claim(
+            make_claim(
+                section=Section.SKY_MYTHS,
+                claim_type=claim_type,
+                statement="Job's Kimah is the Pleiades rising at the spring equinox.",
+                produced_by="astromyth_synthesis",
+                engine="starcode-astronomy/1.0",
+                citations=[CitationDraft(citation_text="A real-looking source", verified=False)],
+                confidence=0.9,
+            ),
+            mode=mode,
+        )
+        assert claim.claim_type is ClaimType.AI_HYPOTHESIS
+        assert claim.confidence <= settings.AI_HYPOTHESIS_CONFIDENCE_CAP
+        adjustments = claim.payload["contract_adjustments"]
+        assert any("sky-myth grid" in a for a in adjustments), adjustments
+
+    def test_the_deterministic_agent_keeps_its_calculations(self):
+        """The grid agent's risings are real calculations, whatever mode asked."""
+        claim = coerce_claim(
+            make_claim(
+                section=Section.SKY_MYTHS,
+                claim_type=ClaimType.ASTRONOMICAL_CALCULATION,
+                statement="At Memphis in 1000 BCE, Sirius first became visible on ...",
+                produced_by="astromythology",
+                engine="starcode-astronomy/1.0",
+                confidence=0.85,
+            ),
+            mode="astromythology",
+        )
+        assert claim.claim_type is ClaimType.ASTRONOMICAL_CALCULATION
+        assert "contract_adjustments" not in claim.payload
+
+    def test_textual_analysis_from_the_model_is_untouched(self):
+        claim = coerce_claim(
+            make_claim(
+                section=Section.SKY_MYTHS,
+                claim_type=ClaimType.TEXTUAL_ANALYSIS,
+                statement="The verse lists Orion and the Pleiades as works of God.",
+                produced_by="astromyth_synthesis",
+            ),
+            mode="astromythology",
+        )
+        assert claim.claim_type is ClaimType.TEXTUAL_ANALYSIS

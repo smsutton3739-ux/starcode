@@ -615,6 +615,33 @@ def chinese_sexagenary_year(gregorian_year: int) -> dict[str, str | int]:
     }
 
 
+HEAVENLY_STEMS_HANZI = "甲乙丙丁戊己庚辛壬癸"
+EARTHLY_BRANCHES_HANZI = "子丑寅卯辰巳午未申酉戌亥"
+
+#: (JDN - 11) mod 60 is 0 on a jiazi (甲子) day. The day count has run unbroken since
+#: at least the Spring and Autumn period, so it needs no calendar reform handling: it
+#: is a plain count of days, the same in the Julian and Gregorian calendars.
+_SEXAGENARY_DAY_OFFSET = 11
+
+
+def chinese_sexagenary_day(rd: int) -> dict[str, str | int]:
+    """The stem-branch name of a day, from the unbroken 60-day count.
+
+    Unlike the lunisolar month and day, this needs no new-moon or solar-term
+    computation: it is the Julian Day Number modulo 60, with jiazi on (JDN - 11) mod 60
+    == 0.
+    """
+    index = (jdn_from_rd(rd) - _SEXAGENARY_DAY_OFFSET) % 60
+    stem, branch = index % 10, index % 12
+    return {
+        "cycle_position": index + 1,
+        "stem": HEAVENLY_STEMS[stem],
+        "branch": EARTHLY_BRANCHES[branch],
+        "hanzi": HEAVENLY_STEMS_HANZI[stem] + EARTHLY_BRANCHES_HANZI[branch],
+        "label": f"{HEAVENLY_STEMS[stem]}-{EARTHLY_BRANCHES[branch]}",
+    }
+
+
 # --------------------------------------------------------------------------------------
 # Era systems (year-only)
 # --------------------------------------------------------------------------------------

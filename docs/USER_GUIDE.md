@@ -8,7 +8,7 @@ read what it gives back.
 
 ## Getting an analysis
 
-1. Go to the homepage.
+1. Go to the homepage and scroll past the birth-sky form to the text box.
 2. Paste your text into the box.
 3. Press **ANALYZE**.
 
@@ -294,6 +294,67 @@ Every format preserves the labelling. An exported PDF marks its hypotheses as hy
 - **Calendar converter** — one date across all twelve systems, with each system's caveats.
 - **Eclipse finder** — every solar and lunar eclipse in a range, with type, magnitude and
   uncertainty.
+
+## Sky myths
+
+**Sky myths** (`/sky-myths`, in the header) shows eight sky objects as six traditions
+named them: Babylonian, Greco-Roman, Egyptian, Vedic, Chinese and Maya. Each object's
+page has:
+
+- A chart of the real stars, with the selected tradition's figure drawn on them, and a
+  slider that moves the sky from 3000 BCE to 2000 CE in 250-year steps. The pole star and
+  the object's declination change as you move it.
+- One tab per tradition. Each tab gives the tradition's name for the object, how firmly
+  scholars identify that name with these stars (SECURE, PROBABLE or DISPUTED), what the
+  tradition told about it with its earliest source kept apart from later tellings, and
+  what the engine computes for that tradition's home city in its reference period.
+- The sources for every statement, and a note on each summary that has not yet been
+  checked against its source by a person.
+
+Where our sources record nothing for a tradition, the tab says so instead of being left
+out. The engine gives a first-dawn-appearance date only where a published visibility
+value exists (so far, for Sirius); elsewhere it says the value is missing.
+
+### Find the sky myths in a text
+
+The third button under the text box, **Find the sky myths**, reads what you paste
+against the same eight objects and six traditions. No account is needed. The report
+opens with the usual sections and adds **Sky Myths**:
+
+- One row per sky object the text names, with a card for each tradition: its name for
+  the object, how firmly that is identified, a line from its story, and the sources. A
+  tradition with nothing in our sources shows "No entry" and says so.
+- A **Calculation** box. Sky events are computed only when the text gives a date, or
+  is recognised as a dated work. Otherwise it says "No sky positions computed", because
+  a rising can be made to fit any date you like.
+- A **Text analysis** box and, sometimes, **AI hypotheses**: what the text itself says
+  about each object, and possible links to a tradition. These need the language model,
+  and are labelled as conjecture.
+
+On the free plan the names stay visible, and the readings are held back with their
+sources listed, the same as in any report.
+
+## Birth sky
+
+**Birth sky** (at the top of the homepage, and at `/birth-sky` in the header) shows the real sky on a date between 1000
+and 3000 CE, read through the same six traditions. Each panel is computed for that
+tradition's home city (Babylon, Athens, Memphis, Kurukshetra, Chang'an, Tikal), not for
+where you were born: it shows what a sky-watcher there would have seen on your date.
+
+- **Time is optional.** Without one, the Moon is read at the start and end of your local
+  day, and if it crosses from one constellation, nakṣatra or lodge into the next, both
+  are shown.
+- **The time zone** defaults to your browser's. The offset used is the one in force on
+  the date you entered, so summer time is handled.
+- **Each sentence is labelled** as a Calculation or as Tradition holds, the same as in a
+  report, and each sky object links to its Sky myths page.
+- **Visibility needs a published value.** Sirius has one, so its first dawn appearance
+  is given. The Pleiades and Venus do not, so the panel says the value is missing
+  instead of estimating it.
+
+Nothing you enter is stored: the date is sent once, answered and forgotten. Without a
+paid plan you see the Babylonian panel; the other five show what they are and a link to
+the plans.
 
 ---
 

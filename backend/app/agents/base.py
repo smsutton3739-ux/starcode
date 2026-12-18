@@ -40,6 +40,7 @@ class AnalysisContext:
     calendar: dict[str, Any] = field(default_factory=dict)
     retrieved: list[dict] = field(default_factory=list)
     history: dict[str, Any] = field(default_factory=dict)
+    astromyth: dict[str, Any] = field(default_factory=dict)
 
     @property
     def working_text(self) -> str:
